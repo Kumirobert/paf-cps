@@ -20,6 +20,9 @@ import Rules from "./pages/Rules";
 import Audit from "./pages/Audit";
 import Admin from "./pages/Admin";
 import Profile from "./pages/Profile";
+import MyWork from "./pages/MyWork";
+import Validation from "./pages/Validation";
+import Guide from "./pages/Guide";
 
 export type Me = {
   user_id: string;
@@ -40,15 +43,19 @@ function useHash() {
   return hash.slice(1);
 }
 
-const NAV = [
-  ["/welcome", "Home page"],
-  ["/", "Overview"],
-  ["/alerts", "Alerts"],
-  ["/cases", "Cases"],
-  ["/imports", "Data imports"],
-  ["/federation", "Federated learning"],
-  ["/rules", "Safety rules"],
-  ["/audit", "Evidence & audit"],
+type NavItem = { href: string; label: string; perm?: string };
+const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
+  { heading: null, items: [{ href: "/welcome", label: "Home page" }] },
+  { heading: "Workspace", items: [{ href: "/", label: "Overview" }, { href: "/work", label: "My work" }, { href: "/imports", label: "Data imports" }] },
+  { heading: "Operations", items: [{ href: "/alerts", label: "Alerts" }, { href: "/cases", label: "Cases" }] },
+  { heading: "Intelligence", items: [{ href: "/federation", label: "Federated learning" }, { href: "/validation", label: "Validation" }] },
+  {
+    heading: "Governance",
+    items: [
+      { href: "/audit", label: "Evidence & audit" }, { href: "/rules", label: "Safety rules" },
+      { href: "/guide", label: "Guide" }, { href: "/admin", label: "Administration", perm: "users" },
+    ],
+  },
 ];
 
 function App() {
@@ -56,6 +63,7 @@ function App() {
   const [authed, setAuthed] = useState(hasToken());
   const { data: me } = useLoad<Me>(authed ? "/me" : null, [authed]);
   const { data: notes, reload } = useLoad<any[]>(authed ? "/notifications" : null, [authed, path]);
+  const { data: work } = useLoad<any>(authed ? "/my-work" : null, [authed, path]);
 
   if (path === "/welcome" || (!authed && path === "/")) return <Landing signedIn={authed} />;
   if (!authed || path === "/login") return <Login onDone={() => { setAuthed(true); window.location.hash = "#/"; }} />;
@@ -74,6 +82,9 @@ function App() {
   else if (seg[0] === "audit") page = <Audit />;
   else if (seg[0] === "admin" && me.permissions.includes("users")) page = <Admin me={me} />;
   else if (seg[0] === "profile") page = <Profile me={me} />;
+  else if (seg[0] === "work") page = <MyWork me={me} />;
+  else if (seg[0] === "validation") page = <Validation me={me} />;
+  else if (seg[0] === "guide") page = <Guide />;
   else page = <Overview me={me} />;
 
   return (
@@ -85,12 +96,23 @@ function App() {
           </svg>
           <span><b>PAF-CPS</b><span>Cyber-physical security</span></span>
         </a>
-        {[...NAV, ...(me.permissions.includes("users") ? [["/admin", "Administration"]] : [])].map(([href, label]) => (
-          <a key={href} href={`#${href}`} className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>
-            {label}
-            {href === "/cases" && unread > 0 && <span className="count">{unread}</span>}
-          </a>
-        ))}
+        {NAV_GROUPS.map((g) => {
+          const items = g.items.filter((it) => !it.perm || me.permissions.includes(it.perm));
+          if (!items.length) return null;
+          return (
+            <div key={g.heading ?? "top"} className="nav-group" role="group" aria-label={g.heading ?? "Home"}>
+              {g.heading && <div className="nav-heading">{g.heading}</div>}
+              {items.map(({ href, label }) => (
+                <a key={href} href={`#${href}`} aria-current={(href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined}
+                  className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>
+                  {label}
+                  {href === "/work" && work?.total > 0 && <span className="count">{work.total}</span>}
+                  {href === "/cases" && unread > 0 && <span className="count">{unread}</span>}
+                </a>
+              ))}
+            </div>
+          );
+        })}
         <div className="foot">
           <b>{me.full_name}</b>
           {me.role} · {me.operators.length} operator{me.operators.length === 1 ? "" : "s"}

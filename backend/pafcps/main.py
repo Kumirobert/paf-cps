@@ -717,6 +717,99 @@ def report(kind: Literal["cases", "anomalies", "monitoring-gaps"], user: dict = 
                     headers={"Content-Disposition": f"attachment; filename=paf-cps-{kind}-report.csv"})
 
 
+# ------------------------------------------------------------- my work
+@app.get("/api/my-work")
+def my_work(user: dict = Depends(current_user)):
+    with scoped(user) as tx:
+        out = {
+            "my_cases": tx.all("""SELECT c.case_id, c.title, c.priority, c.status, c.updated_at, o.company_name,
+                                    (SELECT count(*) FROM case_tasks t WHERE t.case_id = c.case_id AND t.status = 'open') open_tasks
+                                  FROM cases c JOIN operators o USING (operator_id)
+                                  WHERE c.assigned_to = %(u)s AND c.status <> 'closed'
+                                  ORDER BY CASE c.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END, c.updated_at DESC""",
+                               {"u": user["user_id"]}),
+            "my_tasks": tx.all("""SELECT t.task_id, t.title, t.created_at, c.case_id, c.title case_title
+                                  FROM case_tasks t JOIN cases c USING (case_id)
+                                  WHERE t.assigned_to = %(u)s AND t.status = 'open' ORDER BY t.created_at""",
+                               {"u": user["user_id"]}),
+            "decisions_waiting": [],
+            "unassigned_cases": [],
+            "alerts_to_review": [],
+            "actions_to_verify": [],
+        }
+        if "decide" in user["permissions"]:
+            out["decisions_waiting"] = tx.all("""SELECT c.case_id, c.title, c.priority, c.updated_at, o.company_name, u.full_name assignee
+                                                 FROM cases c JOIN operators o USING (operator_id) LEFT JOIN users u ON u.user_id = c.assigned_to
+                                                 WHERE c.status = 'awaiting_decision' ORDER BY c.updated_at""")
+        if "case_work" in user["permissions"]:
+            out["unassigned_cases"] = tx.all("""SELECT c.case_id, c.title, c.priority, c.created_at, o.company_name
+                                                FROM cases c JOIN operators o USING (operator_id)
+                                                WHERE c.assigned_to IS NULL AND c.status <> 'closed'
+                                                ORDER BY CASE c.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END, c.created_at""")
+            out["actions_to_verify"] = tx.all("""SELECT c.case_id, c.title, c.priority, o.company_name,
+                                                   (SELECT max(performed_at) FROM action_records a WHERE a.case_id = c.case_id) performed_at
+                                                 FROM cases c JOIN operators o USING (operator_id)
+                                                 WHERE c.status = 'action_recorded' AND (c.assigned_to = %(u)s OR c.assigned_to IS NULL)
+                                                 AND NOT EXISTS (SELECT 1 FROM verification_checks v WHERE v.case_id = c.case_id AND v.passed
+                                                                 AND v.checked_at > (SELECT max(recorded_at) FROM action_records a WHERE a.case_id = c.case_id))""",
+                                              {"u": user["user_id"]})
+        if "review" in user["permissions"]:
+            out["alerts_to_review"] = tx.all("""SELECT x.anomaly_id, x.anomaly_type, x.severity, x.window_start, g.asset_name, o.company_name
+                                                FROM anomalies_detected x JOIN grid_assets g USING (asset_id) JOIN operators o ON o.operator_id = x.operator_id
+                                                WHERE x.human_review_status = 'PENDING' AND x.severity IN ('critical','high','medium')
+                                                ORDER BY CASE x.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 ELSE 2 END, x.window_start""")
+        out["total"] = sum(len(v) for v in out.values() if isinstance(v, list))
+        return out
+
+
+# ---------------------------------------------------------- validation
+VALIDATION_FILE = settings.data_dir.parent / "docs" / "validation" / "validation-results.json"
+
+
+@app.get("/api/validation")
+def validation_report(user: dict = Depends(current_user)):
+    need(user, "read")
+    import json as _json
+    if not VALIDATION_FILE.exists():
+        return {"report": None}
+    data = _json.loads(VALIDATION_FILE.read_text())
+    data["event_detection"].pop("per_event", None)
+    for c in data["event_detection"]["twin"].get("checks", []):
+        c.pop("results", None)
+    return {"report": data}
+
+
+@app.post("/api/validation/lab-check")
+def validation_lab_check(user: dict = Depends(current_user)):
+    """Run the held-out benchmark through live detection with the current rules and active model.
+    Everything it writes is rolled back; real operator data is untouched."""
+    need(user, "users")
+    from . import benchmark, model as mdl
+    from .validate import event_detection
+    with owner_tx() as tx:
+        res = event_detection(tx)
+        active = tx.one("SELECT model_version, parameters FROM model_registry WHERE is_active")
+        approved = tx.val("SELECT count(*) FROM safety_envelopes WHERE status = 'approved'")
+        tx.conn.rollback()
+    Xte, yte = benchmark.load()["test"]
+    res.pop("per_event", None)
+    for c in res["twin"].get("checks", []):
+        c.pop("results", None)
+    with owner_tx() as tx:
+        tx.audit(user["email"], "validation.lab_check", "validation", "benchmark-test",
+                 {"high_plus": res["threshold_high_plus"], "model": active["model_version"], "approved_rules": approved})
+    return {"ran_at": datetime.now(timezone.utc).isoformat(), "active_model": active["model_version"],
+            "approved_rules": approved, "model_benchmark": mdl.evaluate(active["parameters"], Xte, yte), "event_detection": res}
+
+
+# ---------------------------------------------------------------- guide
+@app.get("/api/guide", response_class=PlainTextResponse)
+def guide(user: dict = Depends(current_user)):
+    path = settings.data_dir.parent / "docs" / "user-guide.md"
+    return PlainTextResponse(path.read_text() if path.exists() else "# Guide\n\nThe user guide is not installed.",
+                             media_type="text/markdown")
+
+
 @app.get("/api/notifications")
 def notifications(user: dict = Depends(current_user)):
     with scoped(user) as tx:

@@ -8,6 +8,10 @@ Your administrator gives you an email address and a temporary password. Sign in,
 
 You see only the operators your administrator has given you. Records from other operators are invisible, even by direct link.
 
+## Finding your way around
+
+The menu has four groups. **Workspace**: Overview, My work (everything waiting on you, filtered by your role) and Data imports. **Operations**: Alerts and Cases. **Intelligence**: Federated learning and Validation (the latest validation results; an administrator can rerun the lab check, which leaves no records behind). **Governance**: Evidence & audit, Safety rules, this Guide, and Administration for administrators.
+
 ## What each role can do
 
 | Task | Analyst | Engineer | Approver | Admin |
