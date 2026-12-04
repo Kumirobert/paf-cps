@@ -35,6 +35,7 @@ function useHash() {
 }
 
 const NAV = [
+  ["/welcome", "Home page"],
   ["/", "Overview"],
   ["/alerts", "Alerts"],
   ["/cases", "Cases"],
@@ -50,7 +51,7 @@ function App() {
   const { data: me } = useLoad<Me>(authed ? "/me" : null, [authed]);
   const { data: notes, reload } = useLoad<any[]>(authed ? "/notifications" : null, [authed, path]);
 
-  if (path === "/welcome" || (!authed && path === "/")) return <Landing />;
+  if (path === "/welcome" || (!authed && path === "/")) return <Landing signedIn={authed} />;
   if (!authed || path === "/login") return <Login onDone={() => { setAuthed(true); window.location.hash = "#/"; }} />;
   if (!me) return <div className="empty">Loading…</div>;
 
@@ -70,10 +71,10 @@ function App() {
   return (
     <div className="shell">
       <nav className="side" aria-label="Main">
-        <div className="brand">
+        <a className="brand" href="#/welcome" aria-label="PAF-CPS home page">
           <b>PAF-CPS</b>
           <span>Physics-aware cyber-physical security</span>
-        </div>
+        </a>
         {NAV.map(([href, label]) => (
           <a key={href} href={`#${href}`} className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>
             {label}
