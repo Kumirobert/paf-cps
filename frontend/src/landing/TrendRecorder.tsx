@@ -55,6 +55,13 @@ function path(get: (p: Pt) => number | null, y: (v: number) => number) {
 }
 
 const tempPath = path((p) => p.temp, YT);
+const temps = rows.filter((p) => p.temp !== null) as (Pt & { temp: number })[];
+const yLim = YT(LIMIT);
+const overPath =
+  `M${X(temps[0].t).toFixed(1)} ${yLim}` +
+  temps.map((p) => `L${X(p.t).toFixed(1)} ${Math.min(YT(p.temp), yLim).toFixed(1)}`).join("") +
+  `L${X(temps[temps.length - 1].t).toFixed(1)} ${yLim}Z`;
+const peak = temps.reduce((a, b) => (b.temp > a.temp ? b : a));
 const powerPath = path((p) => p.power, YP);
 const ticks = ["04:30", "05:00", "05:30", "06:00", "06:30", "07:00"];
 
@@ -83,7 +90,16 @@ export default function TrendRecorder() {
         <text key={v} x={L - 10} y={YT(v) + 4} textAnchor="end" className="axis">{v}</text>
       ))}
       <text x={L} y={T_TOP - 14} className="panel-label">Rack temperature, °C</text>
+      <clipPath id="over-limit">
+        <rect x={L} y={0} width={W - L - R} height={yLim} />
+      </clipPath>
+      <path d={overPath} className="exceed" />
       <path d={tempPath} className="trace temp" pathLength={1} />
+      <path d={tempPath} className="trace temp-over" pathLength={1} clipPath="url(#over-limit)" />
+      <g className="peak">
+        <circle cx={X(peak.t)} cy={YT(peak.temp)} r={5} />
+        <text x={X(peak.t) - 12} y={YT(peak.temp) + 5} textAnchor="end">{peak.temp.toFixed(1)} °C peak</text>
+      </g>
 
       {/* power panel */}
       <text x={L} y={P_TOP - 10} className="panel-label">Power, kW (below zero is charging)</text>

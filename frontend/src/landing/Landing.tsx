@@ -41,7 +41,8 @@ const SEQUENCE = [
 export default function Landing() {
   return (
     <div className="lp">
-      <header className="lp-top">
+      <div className="lp-band">
+        <header className="lp-top">
         <a className="lp-mark" href="#/welcome" aria-label="PAF-CPS home">
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <path d="M2 20 H9 L12 8 L16 22 L19 14 H26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
@@ -51,7 +52,6 @@ export default function Landing() {
         <a className="lp-signin" href="#/login">Sign in</a>
       </header>
 
-      <main>
         <section className="lp-hero">
           <h1>See the moment a cyber event becomes a physical one.</h1>
           <p className="lp-lede">
@@ -70,10 +70,12 @@ export default function Landing() {
             <TrendRecorder />
           </div>
           <figcaption>
-            Replay of the demo's Gulf Coast incident on battery BESS-G2, from synthetic data. Shaded: the safety envelope.
+            Replay of the demo's Gulf Coast incident on battery BESS-G2, from synthetic data. Shaded: the safety envelope. Gold: time above the rack limit.
           </figcaption>
         </figure>
+      </div>
 
+      <main id="main">
         <section id="sequence" className="lp-sequence" aria-labelledby="seq-h">
           <h2 id="seq-h">What happened, and what PAF-CPS did</h2>
           <ol>
