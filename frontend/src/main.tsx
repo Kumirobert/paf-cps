@@ -4,6 +4,7 @@ import "./styles.css";
 import { api, hasToken, setToken } from "./api";
 import { useLoad } from "./components/ui";
 import Login from "./pages/Login";
+import Landing from "./landing/Landing";
 import Overview from "./pages/Overview";
 import Alerts from "./pages/Alerts";
 import AlertDetail from "./pages/AlertDetail";
@@ -49,6 +50,7 @@ function App() {
   const { data: me } = useLoad<Me>(authed ? "/me" : null, [authed]);
   const { data: notes, reload } = useLoad<any[]>(authed ? "/notifications" : null, [authed, path]);
 
+  if (path === "/welcome" || (!authed && path === "/")) return <Landing />;
   if (!authed || path === "/login") return <Login onDone={() => { setAuthed(true); window.location.hash = "#/"; }} />;
   if (!me) return <div className="empty">Loading…</div>;
 

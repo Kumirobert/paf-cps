@@ -1,0 +1,89 @@
+.lp {
+  --paper: #eef3f0;
+  --ink: #1f2b30;
+  --ink-soft: #4c5b61;
+  --grid: #d6e0db;
+  --brand: #0f5e63;
+  --brand-deep: #0a4549;
+  --signal: #c2361f;
+  --cyber: #b7791f;
+  --envelope: #d7e9df;
+  --display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --text: "Barlow", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 18px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.lp a { color: var(--brand); }
+.lp a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 3px; }
+
+.lp-top { display: flex; justify-content: space-between; align-items: center; padding: 22px clamp(20px, 5vw, 64px); }
+.lp-mark { display: inline-flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 600; font-size: 21px; color: var(--ink) !important; text-decoration: none !important; letter-spacing: 0.01em; }
+.lp-mark svg { width: 28px; height: 28px; color: var(--signal); }
+.lp-signin { font-weight: 500; text-decoration: none; }
+.lp-signin:hover { text-decoration: underline; }
+
+.lp-hero { padding: clamp(28px, 6vw, 72px) clamp(20px, 5vw, 64px) 28px; max-width: 1080px; }
+.lp-hero h1 { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 6.4vw, 82px); line-height: 1.02; letter-spacing: -0.015em; margin: 0; max-width: 17ch; }
+.lp-lede { font-size: clamp(18px, 1.7vw, 21px); line-height: 1.55; color: var(--ink-soft); max-width: 62ch; margin: 26px 0 0; }
+.lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 32px; }
+.lp-btn { background: var(--brand); color: #fff !important; text-decoration: none !important; font-weight: 500; padding: 13px 22px; border-radius: 4px; font-size: 17px; }
+.lp-btn:hover { background: var(--brand-deep); }
+.lp-link { font-weight: 500; }
+
+.lp-figure { margin: 24px clamp(8px, 3vw, 40px) 0; background: #f8fbf9; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--grid); padding: 10px 0 0; }
+.lp-scroll { overflow-x: auto; }
+.recorder { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--text); }
+.lp-figure figcaption { font-size: 14px; color: var(--ink-soft); padding: 4px clamp(12px, 3vw, 64px) 14px; }
+
+.recorder .axis { font-size: 13px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.recorder .panel-label { font-family: var(--display); font-weight: 500; font-size: 15px; fill: var(--ink); }
+.recorder .zone-label { font-size: 13px; fill: #3b7a5a; }
+.recorder .limit-label { font-size: 13px; fill: var(--signal); font-weight: 500; }
+.recorder .envelope { fill: var(--envelope); opacity: 0.75; }
+.recorder .limit { stroke: var(--signal); stroke-width: 1.4; stroke-dasharray: 6 5; }
+.recorder .limit.thin { stroke-width: 1; opacity: 0.7; }
+.recorder .zero { stroke: #a9b6b0; stroke-width: 1; }
+.recorder .trace { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.4s cubic-bezier(.4, 0, .2, 1) 0.3s forwards; }
+.recorder .trace.temp { stroke: var(--signal); stroke-width: 2.6; }
+.recorder .trace.power { stroke: var(--ink); stroke-width: 1.8; }
+.recorder .tick { opacity: 0; animation: appear 0.2s ease-out forwards; }
+.recorder .tick.unauth { fill: var(--cyber); }
+.recorder .tick.cmd { fill: var(--ink-soft); }
+.recorder .marker { opacity: 0; animation: appear 0.35s ease-out forwards; }
+.recorder .marker line { stroke: var(--brand); stroke-width: 1; }
+.recorder .marker-time { font-family: var(--display); font-weight: 600; font-size: 15px; fill: var(--brand); }
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes appear { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .recorder .trace { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .recorder .tick, .recorder .marker { animation: none; opacity: 1; }
+}
+
+.lp-sequence { padding: 64px clamp(20px, 5vw, 64px) 24px; max-width: 1080px; }
+.lp-sequence h2, .lp-bounds h2 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; margin: 0 0 28px; }
+.lp-sequence ol { list-style: none; margin: 0; padding: 0; }
+.lp-sequence li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 20px; padding: 18px 0; border-top: 1px solid var(--grid); }
+.lp-sequence li:last-child { border-bottom: 1px solid var(--grid); }
+.lp-sequence time { font-family: var(--display); font-weight: 600; font-size: 24px; color: var(--brand); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.lp-sequence h3 { text-transform: none; letter-spacing: 0; color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 21px; margin: 0 0 4px; line-height: 1.25; }
+.lp-sequence p { margin: 0; color: var(--ink-soft); max-width: 66ch; }
+
+.lp-bounds { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); padding: 56px clamp(20px, 5vw, 64px); max-width: 1180px; }
+.lp-bounds ul { margin: 0; padding: 0; list-style: none; }
+.lp-bounds li { padding: 10px 0 10px 26px; position: relative; border-top: 1px solid var(--grid); }
+.lp-bounds div:first-child li::before { content: ""; position: absolute; left: 2px; top: 20px; width: 12px; height: 3px; background: var(--brand); }
+.lp-bounds div:last-child li::before { content: ""; position: absolute; left: 2px; top: 14px; width: 11px; height: 11px; border: 2px solid var(--signal); border-radius: 50%; box-sizing: border-box; }
+
+.lp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 28px clamp(20px, 5vw, 64px) 40px; border-top: 2px solid var(--ink); margin: 0 clamp(8px, 3vw, 40px); font-size: 15px; color: var(--ink-soft); }
+.lp-foot p { margin: 0; }
+
+@media (max-width: 760px) {
+  .lp { font-size: 17px; }
+  .lp-bounds { grid-template-columns: 1fr; }
+  .lp-sequence li { grid-template-columns: 1fr; gap: 4px; }
+}
