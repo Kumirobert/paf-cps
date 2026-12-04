@@ -115,7 +115,7 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
       </main>
 
       <footer className="lp-foot">
-        <p>PAF-CPS prototype, version 0.9. Product owner: Robert Kumi Adu-Gyamfi.</p>
+        <p>PAF-CPS prototype, version 1.0 release candidate. Product owner: Robert Kumi Adu-Gyamfi.</p>
         <a href="https://github.com/Kumirobert/paf-cps">Source code on GitHub</a>
       </footer>
     </div>

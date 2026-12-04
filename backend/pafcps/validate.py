@@ -270,7 +270,8 @@ def render(r: dict) -> str:
         "",
         f"Generated {r['generated_at'][:16].replace('T', ' ')} UTC by `python -m pafcps.validate`, system {r['system_version']}.",
         "",
-        "**Status: lab-validated on synthetic data only.** Every number below comes from data produced by "
+        "**Status: internal validation on synthetic data only, not yet independently reproduced.** "
+        "Every number below comes from data produced by "
         "`datagen/generate.py`. None says anything about performance on real operator equipment. Regenerating the data "
         "and rerunning this command reproduces the report.",
         "",

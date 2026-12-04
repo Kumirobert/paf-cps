@@ -2,7 +2,7 @@
 
 Generated 2026-12-04 04:23 UTC by `python -m pafcps.validate`, system 1.0.0-rc1.
 
-**Status: lab-validated on synthetic data only.** Every number below comes from data produced by `datagen/generate.py`. None says anything about performance on real operator equipment. Regenerating the data and rerunning this command reproduces the report.
+**Status: internal validation on synthetic data only, not yet independently reproduced.** Every number below comes from data produced by `datagen/generate.py`. None says anything about performance on real operator equipment. Regenerating the data and rerunning this command reproduces the report.
 
 Acceptance suite: 33 passed in 11.10s (exit code 0).
 

@@ -2,7 +2,16 @@
 
 Physics-Aware Federated Cyber-Physical Security Platform for energy OT/ICS environments, starting with battery energy storage systems (BESS).
 
-**Status: prototype (v0.9).** Runs on synthetic data only. Recommendation-only: PAF-CPS detects, explains, simulates candidate responses and records what people decide and do. It has no code path that sends commands to equipment.
+**Status: v1.0 release candidate, prototype.** Validated internally on synthetic data; not yet independently reproduced (gate G5). Recommendation-only: PAF-CPS detects, explains, simulates candidate responses and records what people decide and do. It has no code path that sends commands to equipment. Not validated on real operator data; no pilot yet.
+
+| Document | For |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Analysts, engineers, approvers |
+| [Administrator guide](docs/admin-guide.md) | Installing demo or production, participants, backups |
+| [Reproduction runbook](docs/runbook-reproduce.md) | Independent reviewers |
+| [Validation report](docs/validation/validation-report.md) | Measured results and limits |
+| [Threat model](docs/threat-model.md) | Security reviewers |
+| [Model card](governance/model_card.md), [Federation governance](governance/federation.md) | Model risk |
 
 ## Run it
 
@@ -42,7 +51,7 @@ A typical walk-through: open the Gulf case, assign it, submit for decision, appr
 | M3 Detection | `rules.py`, `features.py`, `detection.py` | Approved safety-envelope rules, cyber indicators and model score fused per reading, grouped into episodes |
 | M4 Triage and cases | `detection.py`, `cases.py` | Explanation text, rule trace, case lifecycle, tasks, notifications |
 | M5 Digital twin | `twin.py` | Simplified BESS electrical + thermal model; classifies each catalogued response STABLE, UNSAFE or INCONCLUSIVE |
-| M6 Federation | `federation.py`, `model.py` | Local training in tenant scope, update screening, clipping, FedAvg, gated promotion, rollback |
+| M6 Federation | `federation.py`, `participant.py`, `model.py` | Per-operator participant services; secure aggregation with pairwise masks or per-update screening; gated promotion; rollback |
 | M7 Evidence vault | `schema.sql`, `evidence.py` | Hash-chained append-only audit trail; case packages with hashed manifests |
 | M8 Dashboards | `frontend/` | Role-based views, reports (CSV), notifications |
 
@@ -50,16 +59,16 @@ Stack: Python 3.12, FastAPI, PostgreSQL 16, NumPy, React + TypeScript (Vite), Do
 
 ## Acceptance tests
 
-`backend/tests/test_acceptance.py` runs the eight scenarios from Appendix B of the October 2026 re-evaluation, plus tenant isolation below the API, the full case lifecycle, evidence package integrity, audit-chain tamper detection, rule-injection rejection and the recommendation-only boundary. 21 tests, about 6 seconds.
+`backend/tests/` holds 33 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data.
 
 ## Limitations (read before citing any result)
 
 - **Synthetic data only.** The generator (`datagen/`) uses physics deliberately different from the twin, but both are simplified models. No result here says anything about field performance.
 - **Rule thresholds are placeholders.** Each rule's engineering basis must be replaced with a datasheet or site-procedure reference and approved by the product owner. The seed approves them as "demo seed (not a human approval)" so the demo runs; the Safety rules page flags each one.
 - **The twin is simplified.** Constant resistance, lumped thermal node, constant ambient, 30-minute horizon. It estimates unexplained heating from recent readings and carries it forward, but it is not validated against field data.
-- **Federation is simulated in one deployment.** Secure aggregation and differential privacy are not implemented; the coordinator sees each clipped update.
-- **The benchmark is easy.** The reference model is deliberately trained on a 25% sample so federation has something to improve; benchmark numbers compare models with each other, not with the real world.
-- **Not production-hardened.** No SSO, no rate limiting, no TLS termination, development credentials in Compose.
+- **Federation runs on one host.** Participants are separate services but share one database (row-level security). Secure aggregation has no dropout recovery; differential privacy is not implemented.
+- **Known detection gaps** (see the validation report): a cooling fault that never breaks a limit can be missed; benign fast ramps and maintenance command bursts raise medium alerts until operating-mode context exists.
+- **Security still to add:** multi-factor sign-in or SSO, two-person approval for rules and models, write-once evidence storage. TLS comes from your reverse proxy.
 
 ## Repository map
 
