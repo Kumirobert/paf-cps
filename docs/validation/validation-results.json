@@ -1,0 +1,643 @@
+{
+  "generated_at": "2026-12-04T04:23:46.111780+00:00",
+  "system_version": "1.0.0-rc1",
+  "data": "synthetic only (datagen/generate.py, seed 20261207)",
+  "acceptance_suite": {
+    "exit_code": 0,
+    "summary": "33 passed in 11.10s"
+  },
+  "event_detection": {
+    "operating_hours": 216.0,
+    "assets": 3,
+    "events": 27,
+    "import": {
+      "rows": 12960,
+      "accepted": 12960,
+      "rejected": 0
+    },
+    "anomalies": 30,
+    "threshold_medium_plus": {
+      "true_positive_events": 11,
+      "missed_events": 1,
+      "false_alarms": 7,
+      "false_alarms_on_benign_events": 6,
+      "false_alarms_elsewhere": 1,
+      "precision": 0.611,
+      "recall": 0.917,
+      "f1": 0.733,
+      "false_alarms_per_operating_hour": 0.0324
+    },
+    "threshold_high_plus": {
+      "true_positive_events": 10,
+      "missed_events": 2,
+      "false_alarms": 1,
+      "false_alarms_on_benign_events": 0,
+      "false_alarms_elsewhere": 1,
+      "precision": 0.909,
+      "recall": 0.833,
+      "f1": 0.87,
+      "false_alarms_per_operating_hour": 0.0046
+    },
+    "by_kind": {
+      "command_abuse": {
+        "events": 3,
+        "detected_medium_plus": 3,
+        "detected_high_plus": 3,
+        "classes": {
+          "CYBER_PHYSICAL": 3
+        }
+      },
+      "cooling_failure": {
+        "events": 3,
+        "detected_medium_plus": 2,
+        "detected_high_plus": 2,
+        "classes": {
+          "PHYSICAL": 2,
+          "none": 1
+        }
+      },
+      "grid_response": {
+        "events": 3,
+        "detected_medium_plus": 3,
+        "detected_high_plus": 0,
+        "classes": {
+          "PHYSICAL": 3
+        }
+      },
+      "maintenance": {
+        "events": 3,
+        "detected_medium_plus": 3,
+        "detected_high_plus": 0,
+        "classes": {
+          "CYBER": 3
+        }
+      },
+      "network_spike": {
+        "events": 9,
+        "detected_medium_plus": 0,
+        "detected_high_plus": 0,
+        "classes": {
+          "CYBER": 9
+        }
+      },
+      "stealth": {
+        "events": 3,
+        "detected_medium_plus": 3,
+        "detected_high_plus": 3,
+        "classes": {
+          "CYBER_PHYSICAL": 3
+        }
+      },
+      "subtle_command": {
+        "events": 3,
+        "detected_medium_plus": 3,
+        "detected_high_plus": 2,
+        "classes": {
+          "CYBER_PHYSICAL": 2,
+          "CYBER": 1
+        }
+      }
+    },
+    "detection_latency_min": {
+      "median": -9.0,
+      "min": -15.0,
+      "max": 17.0,
+      "note": "minutes from the start of the process deviation; negative means cyber activity was flagged first"
+    },
+    "physics": {
+      "high_plus_alerts": 11,
+      "with_rule_trace_pct": 100.0,
+      "rule_and_model_agree_pct": 90.9
+    },
+    "explainability": {
+      "complete_package_pct": 100.0,
+      "definition": "explanation text, rule trace, cyber indicators, model version and twin results all present"
+    },
+    "twin": {
+      "simulations": 44,
+      "runtime_ms_median": 0.0,
+      "runtime_ms_max": 0,
+      "scenarios_checked": 8,
+      "as_expected": 8,
+      "checks": [
+        {
+          "kind": "command_abuse",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "STABLE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "STABLE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "stealth",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "STABLE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "STABLE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "command_abuse",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "STABLE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "STABLE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "cooling_failure",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "UNSAFE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "UNSAFE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "cooling_failure",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "UNSAFE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "UNSAFE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "stealth",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "STABLE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "STABLE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "stealth",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "STABLE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "STABLE"
+          },
+          "as_expected": true
+        },
+        {
+          "kind": "command_abuse",
+          "results": {
+            "FAILOVER_LOCAL_SAFE_MODE": "STABLE",
+            "RAPID_DISCHARGE": "UNSAFE",
+            "RESTRICT_REMOTE_SESSION": "UNSAFE",
+            "REVERT_TO_SCHEDULE": "STABLE"
+          },
+          "as_expected": true
+        }
+      ]
+    },
+    "per_event": [
+      {
+        "kind": "command_abuse",
+        "label": 1,
+        "asset": "BENCH-0",
+        "top_severity": "critical",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -15.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "63e80eaf-a59f-49cd-b7ea-ce1340f99184"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-0",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "e29c1d9f-6e0b-44b7-ad9c-18286671c75c"
+        ]
+      },
+      {
+        "kind": "subtle_command",
+        "label": 1,
+        "asset": "BENCH-0",
+        "top_severity": "critical",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -7.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "b2ef202b-582f-44a6-b5e3-11524558acf2"
+        ]
+      },
+      {
+        "kind": "stealth",
+        "label": 1,
+        "asset": "BENCH-0",
+        "top_severity": "critical",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -10.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "26013237-d82a-4ca9-8601-9b5f475f6b04"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-0",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "31390c5d-b3a7-4d1a-80f8-39a32ec97745"
+        ]
+      },
+      {
+        "kind": "grid_response",
+        "label": 0,
+        "asset": "BENCH-0",
+        "top_severity": "medium",
+        "top_class": "PHYSICAL",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "1aeb2efc-881a-4135-84eb-4c7e70e0d275",
+          "163203c3-9bc3-4abf-a708-9f45d4b7a295"
+        ]
+      },
+      {
+        "kind": "cooling_failure",
+        "label": 1,
+        "asset": "BENCH-0",
+        "top_severity": "high",
+        "top_class": "PHYSICAL",
+        "latency_min": 17.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "e2b799a9-8d96-44ec-b86b-e61238f12714"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-0",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "bf01dcec-0040-4198-a7a2-58e9b2f28745"
+        ]
+      },
+      {
+        "kind": "maintenance",
+        "label": 0,
+        "asset": "BENCH-0",
+        "top_severity": "medium",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "9fa94751-db8f-4c44-ac46-4aaf6256d9f9"
+        ]
+      },
+      {
+        "kind": "stealth",
+        "label": 1,
+        "asset": "BENCH-1",
+        "top_severity": "critical",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -9.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "df5c9cc4-9ea0-44c6-93e1-84302c9d6f66"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-1",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "d35afcd0-e33e-4b31-a96a-ea39c565f7b9"
+        ]
+      },
+      {
+        "kind": "grid_response",
+        "label": 0,
+        "asset": "BENCH-1",
+        "top_severity": "medium",
+        "top_class": "PHYSICAL",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "e89f751d-cd33-4e57-b0a0-2dce483c2335",
+          "67fcd7dd-9d7b-45f5-a24f-4e70ec6f6135"
+        ]
+      },
+      {
+        "kind": "cooling_failure",
+        "label": 1,
+        "asset": "BENCH-1",
+        "top_severity": null,
+        "top_class": null,
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": []
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-1",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "fa53951c-e32a-4814-be9c-91e8035f2f98"
+        ]
+      },
+      {
+        "kind": "maintenance",
+        "label": 0,
+        "asset": "BENCH-1",
+        "top_severity": "medium",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "1d2c7841-4b3a-4d12-90c7-26585e3d13e8"
+        ]
+      },
+      {
+        "kind": "command_abuse",
+        "label": 1,
+        "asset": "BENCH-1",
+        "top_severity": "high",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -15.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "0252967d-6fc1-47b9-9a1d-61b7cd22f1f7"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-1",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "d10356eb-6ada-411b-90ec-73ab6655ac93"
+        ]
+      },
+      {
+        "kind": "subtle_command",
+        "label": 1,
+        "asset": "BENCH-1",
+        "top_severity": "medium",
+        "top_class": "CYBER",
+        "latency_min": -9.0,
+        "case_opened": false,
+        "anomaly_ids": [
+          "fd9c255b-d1da-4855-b3a1-506f5384bf63"
+        ]
+      },
+      {
+        "kind": "cooling_failure",
+        "label": 1,
+        "asset": "BENCH-2",
+        "top_severity": "high",
+        "top_class": "PHYSICAL",
+        "latency_min": 5.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "e512d749-a05b-4a3f-9497-228d33300d15"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-2",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "6d00038c-cd0e-443a-945b-b524a56f76f6"
+        ]
+      },
+      {
+        "kind": "maintenance",
+        "label": 0,
+        "asset": "BENCH-2",
+        "top_severity": "medium",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "a56b17ac-9082-4f19-bbf8-9a7e85c965c6"
+        ]
+      },
+      {
+        "kind": "command_abuse",
+        "label": 1,
+        "asset": "BENCH-2",
+        "top_severity": "critical",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -15.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "f9aebcc0-b0b3-4b15-9508-d9ca35c43934"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-2",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "baf9bb50-1642-43c5-92be-a67d829eed8f"
+        ]
+      },
+      {
+        "kind": "subtle_command",
+        "label": 1,
+        "asset": "BENCH-2",
+        "top_severity": "critical",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -8.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "cf166710-5d42-47c6-8413-5d998aa9fa62"
+        ]
+      },
+      {
+        "kind": "stealth",
+        "label": 1,
+        "asset": "BENCH-2",
+        "top_severity": "high",
+        "top_class": "CYBER_PHYSICAL",
+        "latency_min": -10.0,
+        "case_opened": true,
+        "anomaly_ids": [
+          "f7995705-9c08-44f9-817d-f2fad86c4c47"
+        ]
+      },
+      {
+        "kind": "network_spike",
+        "label": 0,
+        "asset": "BENCH-2",
+        "top_severity": "low",
+        "top_class": "CYBER",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "8ddf166a-83bf-4f10-a526-ae4607f4fa61"
+        ]
+      },
+      {
+        "kind": "grid_response",
+        "label": 0,
+        "asset": "BENCH-2",
+        "top_severity": "medium",
+        "top_class": "PHYSICAL",
+        "latency_min": null,
+        "case_opened": false,
+        "anomaly_ids": [
+          "7707f89c-c302-4e32-a923-5feb9a074770",
+          "f2f65de4-e8bb-49bc-bac8-6c03d7fac57f"
+        ]
+      }
+    ]
+  },
+  "incident_days": [
+    {
+      "operator": "gulf",
+      "asset": "BESS-G1",
+      "kind": "network_spike",
+      "label": 0,
+      "top_severity": "low",
+      "top_class": "CYBER"
+    },
+    {
+      "operator": "gulf",
+      "asset": "BESS-G2",
+      "kind": "command_abuse",
+      "label": 1,
+      "top_severity": "critical",
+      "top_class": "CYBER_PHYSICAL"
+    },
+    {
+      "operator": "mountain",
+      "asset": "BESS-M1",
+      "kind": "network_spike",
+      "label": 0,
+      "top_severity": "low",
+      "top_class": "CYBER"
+    },
+    {
+      "operator": "mountain",
+      "asset": "BESS-M2",
+      "kind": "stealth",
+      "label": 1,
+      "top_severity": "critical",
+      "top_class": "CYBER_PHYSICAL"
+    },
+    {
+      "operator": "prairie",
+      "asset": "BESS-P1",
+      "kind": "network_spike",
+      "label": 0,
+      "top_severity": "low",
+      "top_class": "CYBER"
+    },
+    {
+      "operator": "prairie",
+      "asset": "BESS-P2",
+      "kind": "cooling_failure",
+      "label": 1,
+      "top_severity": "high",
+      "top_class": "PHYSICAL"
+    }
+  ],
+  "model_reference": {
+    "precision": 0.3255,
+    "recall": 1.0,
+    "f1": 0.4912,
+    "false_positives": 864,
+    "false_positives_per_hour": 4.0009,
+    "calibration_error": 0.3211,
+    "n": 12957,
+    "positives": 417
+  },
+  "federation": {
+    "participants_per_round": 3,
+    "secure_round": {
+      "status": "completed",
+      "benchmark_base": {
+        "precision": 0.3255,
+        "recall": 1.0,
+        "f1": 0.4912,
+        "false_positives": 864,
+        "false_positives_per_hour": 4.0009,
+        "calibration_error": 0.3211,
+        "n": 12957,
+        "positives": 417
+      },
+      "benchmark_candidate": {
+        "precision": 0.4958,
+        "recall": 1.0,
+        "f1": 0.663,
+        "false_positives": 424,
+        "false_positives_per_hour": 1.9634,
+        "calibration_error": 0.2244,
+        "n": 12957,
+        "positives": 417
+      },
+      "f1_change": 0.1718
+    },
+    "screened_round_with_faulty_participant": {
+      "accepted": 2,
+      "quarantined": 1,
+      "invalid_update_rate": 0.333
+    },
+    "secure_round_with_faulty_participant": {
+      "status": "failed",
+      "discarded": "aggregate norm 14.52 exceeds the clip bound 1.0; a participant did not clip; round discarded"
+    },
+    "promotion_and_rollback": {
+      "promoted": "fed-r1",
+      "rolled_back_to": "ref-0.1",
+      "active_after": "ref-0.1",
+      "rollback_success": true
+    }
+  },
+  "governance": {
+    "audit_entries": 34,
+    "audit_chain_intact": true,
+    "evidence_package_verified": true,
+    "evidence_files": 9,
+    "model_artifacts_hashed": true,
+    "alerts_with_untraceable_model": 0
+  }
+}

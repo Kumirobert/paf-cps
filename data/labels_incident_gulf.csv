@@ -1,0 +1,3 @@
+asset_name,window_start,window_end,label,event_kind
+BESS-G1,2026-12-01T12:00:00Z,2026-12-01T12:10:00Z,0,network_spike
+BESS-G2,2026-12-01T04:55:00Z,2026-12-01T05:35:00Z,1,command_abuse

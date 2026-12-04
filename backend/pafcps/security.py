@@ -63,3 +63,15 @@ def read_token(token: str) -> str | None:
     if data.get("exp", 0) < time.time():
         return None
     return data.get("sub")
+
+
+MIN_PASSWORD_LENGTH = 12
+
+
+def check_password_policy(password: str) -> str | None:
+    """Return a reason the password is unacceptable, or None."""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return f"password must be at least {MIN_PASSWORD_LENGTH} characters"
+    if password.lower() in {"paf-cps-demo", "password1234", "changeme1234"}:
+        return "that password is too common"
+    return None

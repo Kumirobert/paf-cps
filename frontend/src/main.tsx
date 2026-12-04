@@ -18,6 +18,8 @@ import Imports from "./pages/Imports";
 import Federation from "./pages/Federation";
 import Rules from "./pages/Rules";
 import Audit from "./pages/Audit";
+import Admin from "./pages/Admin";
+import Profile from "./pages/Profile";
 
 export type Me = {
   user_id: string;
@@ -70,6 +72,8 @@ function App() {
   else if (seg[0] === "federation") page = <Federation me={me} />;
   else if (seg[0] === "rules") page = <Rules me={me} />;
   else if (seg[0] === "audit") page = <Audit />;
+  else if (seg[0] === "admin" && me.permissions.includes("users")) page = <Admin me={me} />;
+  else if (seg[0] === "profile") page = <Profile me={me} />;
   else page = <Overview me={me} />;
 
   return (
@@ -81,7 +85,7 @@ function App() {
           </svg>
           <span><b>PAF-CPS</b><span>Cyber-physical security</span></span>
         </a>
-        {NAV.map(([href, label]) => (
+        {[...NAV, ...(me.permissions.includes("users") ? [["/admin", "Administration"]] : [])].map(([href, label]) => (
           <a key={href} href={`#${href}`} className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>
             {label}
             {href === "/cases" && unread > 0 && <span className="count">{unread}</span>}
@@ -90,7 +94,8 @@ function App() {
         <div className="foot">
           <b>{me.full_name}</b>
           {me.role} · {me.operators.length} operator{me.operators.length === 1 ? "" : "s"}
-          <div style={{ marginTop: 8 }}>
+          <div className="row" style={{ marginTop: 8, gap: 14 }}>
+            <a href="#/profile" style={{ padding: 0 }}>Profile</a>
             <a href="#/" onClick={() => { setToken(null); setAuthed(false); }} style={{ padding: 0 }}>Sign out</a>
           </div>
         </div>

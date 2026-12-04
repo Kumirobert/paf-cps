@@ -1,0 +1,3 @@
+asset_name,window_start,window_end,label,event_kind
+BESS-P1,2026-12-01T12:00:00Z,2026-12-01T12:10:00Z,0,network_spike
+BESS-P2,2026-12-01T18:10:00Z,2026-12-01T19:10:00Z,1,cooling_failure

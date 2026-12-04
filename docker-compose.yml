@@ -1,26 +1,71 @@
-# Reference deployment for the reproducible demo. Development credentials only.
+# Reference deployment for the reproducible demo. Development credentials only:
+# copy .env.example to .env and change every secret before sharing the demo.
+x-backend-env: &backend-env
+  PAFCPS_OWNER_DSN: postgresql://postgres:${PAFCPS_DB_PASSWORD:-pafcps-dev-only}@db:5432/pafcps
+  PAFCPS_APP_DSN: postgresql://pafcps_app:${PAFCPS_APP_DB_PASSWORD:-pafcps_app}@db:5432/pafcps
+  PAFCPS_FEDERATION_TOKEN: ${PAFCPS_FEDERATION_TOKEN:-federation-dev-only}
+
+x-participant: &participant
+  build: .
+  depends_on:
+    api: {condition: service_healthy}
+  command: ["uvicorn", "pafcps.participant:app", "--host", "0.0.0.0", "--port", "8100"]
+
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_DB: pafcps
-      POSTGRES_PASSWORD: pafcps-dev-only
+      POSTGRES_PASSWORD: ${PAFCPS_DB_PASSWORD:-pafcps-dev-only}
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres"]
       interval: 2s
       retries: 30
+
   api:
     build: .
     depends_on:
       db: {condition: service_healthy}
     environment:
-      PAFCPS_OWNER_DSN: postgresql://postgres:pafcps-dev-only@db:5432/pafcps
-      PAFCPS_APP_DSN: postgresql://pafcps_app:pafcps_app@db:5432/pafcps
-      PAFCPS_SECRET_KEY: change-me-before-sharing
+      <<: *backend-env
+      PAFCPS_SECRET_KEY: ${PAFCPS_SECRET_KEY:-change-me-before-sharing}
+      PAFCPS_ENV: ${PAFCPS_ENV:-demo}
       PAFCPS_OBJECT_STORE: /var/pafcps/objects
+      PAFCPS_APP_DB_PASSWORD: ${PAFCPS_APP_DB_PASSWORD:-}
+      PAFCPS_ADMIN_EMAIL: ${PAFCPS_ADMIN_EMAIL:-}
+      PAFCPS_ADMIN_NAME: ${PAFCPS_ADMIN_NAME:-}
+      PAFCPS_ADMIN_PASSWORD: ${PAFCPS_ADMIN_PASSWORD:-}
+      # Each operator's training runs in its own participant service below.
+      PAFCPS_PARTICIPANTS: >-
+        Gulf Coast Storage (synthetic)=http://participant-gulf:8100;
+        Mountain West Storage (synthetic)=http://participant-mountain:8100;
+        Prairie Grid Storage (synthetic)=http://participant-prairie:8100
     volumes: [objects:/var/pafcps/objects]
     ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/system')"]
+      interval: 3s
+      retries: 40
+
+  participant-gulf:
+    <<: *participant
+    environment:
+      <<: *backend-env
+      PAFCPS_PARTICIPANT_OPERATOR: Gulf Coast Storage (synthetic)
+
+  participant-mountain:
+    <<: *participant
+    environment:
+      <<: *backend-env
+      PAFCPS_PARTICIPANT_OPERATOR: Mountain West Storage (synthetic)
+
+  participant-prairie:
+    <<: *participant
+    environment:
+      <<: *backend-env
+      PAFCPS_PARTICIPANT_OPERATOR: Prairie Grid Storage (synthetic)
+
 volumes:
   pgdata:
   objects:

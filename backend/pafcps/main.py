@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -19,10 +19,27 @@ from .config import settings
 from .db import app_tx, owner_tx
 from .ingest import ImportError_, import_labels, import_telemetry
 from .rules import RuleError, validate
-from .security import PERMISSIONS, issue_token, read_token, verify_password
+from .security import PERMISSIONS, check_password_policy, hash_password, issue_token, read_token, verify_password
 
-app = FastAPI(title="PAF-CPS", version="0.9.0",
+settings.check_production()
+
+app = FastAPI(title="PAF-CPS", version="1.0.0-rc1",
               description="Physics-Aware Federated Cyber-Physical Security Platform. Recommendation-only prototype on synthetic data.")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    resp.headers.setdefault("Content-Security-Policy",
+                            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                            "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'")
+    if request.url.path.startswith("/api/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
+    return resp
 
 
 # ------------------------------------------------------------------ auth
@@ -68,13 +85,31 @@ class Login(BaseModel):
     password: str
 
 
+LOCKOUT_FAILURES = 5
+LOCKOUT_MINUTES = 15
+
+
 @app.post("/api/auth/login")
 def login(body: Login):
+    email = body.email.strip().lower()
     with owner_tx() as tx:
-        u = tx.one("SELECT user_id, password_hash, is_active FROM users WHERE email = %(e)s", {"e": body.email.lower()})
-        if not u or not u["is_active"] or not verify_password(body.password, u["password_hash"]):
-            tx.run("INSERT INTO security_events(event_type, detail) VALUES ('login_failed', %(d)s)", {"d": {"email": body.email}})
-            raise HTTPException(401, "invalid email or password")
+        recent = tx.val("""SELECT count(*) FROM security_events WHERE event_type = 'login_failed'
+                           AND detail->>'email' = %(e)s AND created_at > now() - make_interval(mins => %(m)s)""",
+                        {"e": email, "m": LOCKOUT_MINUTES})
+        if recent >= LOCKOUT_FAILURES:
+            tx.run("INSERT INTO security_events(event_type, detail) VALUES ('login_locked', %(d)s)", {"d": {"email": email}})
+            locked = True
+        else:
+            locked = False
+            u = tx.one("SELECT user_id, password_hash, is_active FROM users WHERE email = %(e)s", {"e": email})
+            ok = bool(u and u["is_active"] and verify_password(body.password, u["password_hash"]))
+            if not ok:
+                tx.run("INSERT INTO security_events(event_type, detail) VALUES ('login_failed', %(d)s)", {"d": {"email": email}})
+    # Raise only after the transaction commits, so the security event is kept.
+    if locked:
+        raise HTTPException(429, f"too many failed sign-ins; try again in {LOCKOUT_MINUTES} minutes")
+    if not ok:
+        raise HTTPException(401, "invalid email or password")
     return {"token": issue_token(str(u["user_id"]))}
 
 
@@ -88,7 +123,8 @@ def me(user: dict = Depends(current_user)):
 
 @app.get("/api/system")
 def system_info():
-    return {"version": app.version, "status_label": "prototype", "data": "synthetic only",
+    return {"version": app.version, "env": settings.env, "status_label": "prototype",
+            "data": "synthetic only" if settings.env != "production" else "operator data",
             "control_actions_enabled": settings.control_actions_enabled,
             "statement": "PAF-CPS recommends and records. It has no path to send commands to equipment."}
 
@@ -99,6 +135,34 @@ def operators(user: dict = Depends(current_user)):
     with scoped(user) as tx:
         return tx.all("""SELECT o.*, (SELECT count(*) FROM grid_assets a WHERE a.operator_id = o.operator_id) assets
                          FROM operators o ORDER BY company_name""")
+
+
+class OperatorIn(BaseModel):
+    company_name: str = Field(min_length=2, max_length=255)
+    region_zone: str | None = None
+    compliance_tier: str | None = None
+    enroll_in_federation: bool = False
+    agreement_ref: str | None = None
+
+
+@app.post("/api/operators", status_code=201)
+def create_operator(body: OperatorIn, user: dict = Depends(current_user)):
+    need(user, "users")
+    if body.enroll_in_federation and not body.agreement_ref:
+        raise HTTPException(422, "enrolling in federation needs a data-use agreement reference")
+    with owner_tx() as tx:
+        if tx.one("SELECT 1 FROM operators WHERE company_name = %(n)s", {"n": body.company_name}):
+            raise HTTPException(409, "an operator with that name exists")
+        op = tx.one("""INSERT INTO operators(company_name, region_zone, compliance_tier) VALUES (%(n)s, %(r)s, %(c)s)
+                       RETURNING operator_id""", {"n": body.company_name, "r": body.region_zone, "c": body.compliance_tier})
+        tx.run("INSERT INTO operator_memberships(user_id, operator_id) VALUES (%(u)s, %(o)s)",
+               {"u": user["user_id"], "o": op["operator_id"]})
+        if body.enroll_in_federation:
+            tx.run("""INSERT INTO federated_participants(operator_id, credential_fingerprint, agreement_ref)
+                      VALUES (%(o)s, %(f)s, %(a)s)""",
+                   {"o": op["operator_id"], "f": federation.fingerprint(op["operator_id"]), "a": body.agreement_ref})
+        tx.audit(user["email"], "operator.registered", "operator", op["operator_id"], body.model_dump(), op["operator_id"])
+    return {"operator_id": str(op["operator_id"])}
 
 
 @app.get("/api/assets")
@@ -551,18 +615,20 @@ def federation_state(user: dict = Depends(current_user)):
                                LEFT JOIN model_registry pm ON pm.model_id = p.previous_model_id
                                JOIN users u ON u.user_id = p.approved_by ORDER BY p.created_at DESC""")
     return {"participants": participants, "rounds": rounds, "updates": updates, "promotions": promotions,
-            "privacy_note": "Raw telemetry stays in each operator's scope; only clipped weight deltas reach the coordinator. "
-                            "Secure aggregation is not implemented in this release, so the coordinator can see individual deltas."}
+            "privacy_note": "Raw telemetry stays with each operator. In secure mode, participants clip their own update and add "
+                            "pairwise masks that cancel in the sum, so the coordinator sees only the total; in screened mode it "
+                            "sees each clipped update and can quarantine outliers individually."}
 
 
 class RoundIn(BaseModel):
     simulate_faulty_participant: bool = False
+    mode: Literal["screened", "secure"] = "screened"
 
 
 @app.post("/api/federation/rounds", status_code=201)
 def start_round(body: RoundIn, user: dict = Depends(current_user)):
     need(user, "federation")
-    return federation.run_round(user["user_id"], user["email"], body.simulate_faulty_participant)
+    return federation.run_round(user["user_id"], user["email"], body.simulate_faulty_participant, body.mode)
 
 
 @app.post("/api/models/{model_id}/promote")
@@ -672,6 +738,88 @@ def users(user: dict = Depends(current_user)):
                            array_agg(o.company_name ORDER BY o.company_name) FILTER (WHERE o.company_name IS NOT NULL) operators
                          FROM users u LEFT JOIN operator_memberships m USING (user_id) LEFT JOIN operators o USING (operator_id)
                          GROUP BY u.user_id ORDER BY u.role, u.email""")
+
+
+class UserIn(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    full_name: str = Field(min_length=2, max_length=150)
+    role: Literal["admin", "analyst", "engineer", "approver"]
+    operator_ids: list[UUID] = []
+    temporary_password: str
+
+
+class UserPatch(BaseModel):
+    role: Literal["admin", "analyst", "engineer", "approver"] | None = None
+    is_active: bool | None = None
+    operator_ids: list[UUID] | None = None
+
+
+def _set_memberships(tx, user_id, operator_ids):
+    tx.run("DELETE FROM operator_memberships WHERE user_id = %(u)s", {"u": user_id})
+    for op in operator_ids:
+        tx.run("INSERT INTO operator_memberships(user_id, operator_id) VALUES (%(u)s, %(o)s)", {"u": user_id, "o": op})
+
+
+@app.post("/api/users", status_code=201)
+def create_user(body: UserIn, user: dict = Depends(current_user)):
+    need(user, "users")
+    problem = check_password_policy(body.temporary_password)
+    if problem:
+        raise HTTPException(422, problem)
+    with owner_tx() as tx:
+        if tx.one("SELECT 1 FROM users WHERE email = %(e)s", {"e": body.email.lower()}):
+            raise HTTPException(409, "an account with that email exists")
+        known = {r["operator_id"] for r in tx.all("SELECT operator_id FROM operators")}
+        if any(o not in known for o in body.operator_ids):
+            raise HTTPException(422, "unknown operator")
+        row = tx.one("""INSERT INTO users(email, full_name, password_hash, role) VALUES (%(e)s, %(n)s, %(p)s, %(r)s)
+                        RETURNING user_id""", {"e": body.email.lower(), "n": body.full_name,
+                                               "p": hash_password(body.temporary_password), "r": body.role})
+        _set_memberships(tx, row["user_id"], body.operator_ids)
+        tx.audit(user["email"], "user.created", "user", row["user_id"],
+                 {"email": body.email.lower(), "role": body.role, "operators": [str(o) for o in body.operator_ids]})
+    return {"user_id": str(row["user_id"])}
+
+
+@app.patch("/api/users/{user_id}")
+def update_user(user_id: UUID, body: UserPatch, user: dict = Depends(current_user)):
+    need(user, "users")
+    if str(user_id) == str(user["user_id"]) and (body.is_active is False or (body.role and body.role != "admin")):
+        raise HTTPException(409, "you cannot deactivate or demote your own account")
+    with owner_tx() as tx:
+        target = tx.one("SELECT * FROM users WHERE user_id = %(u)s", {"u": user_id})
+        if not target:
+            raise HTTPException(404, "not found")
+        if body.role is not None:
+            tx.run("UPDATE users SET role = %(r)s WHERE user_id = %(u)s", {"r": body.role, "u": user_id})
+        if body.is_active is not None:
+            tx.run("UPDATE users SET is_active = %(a)s WHERE user_id = %(u)s", {"a": body.is_active, "u": user_id})
+        if body.operator_ids is not None:
+            _set_memberships(tx, user_id, body.operator_ids)
+        tx.audit(user["email"], "user.updated", "user", user_id, body.model_dump(mode="json", exclude_none=True))
+    return {"ok": True}
+
+
+class PasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@app.post("/api/me/password")
+def change_password(body: PasswordIn, user: dict = Depends(current_user)):
+    problem = check_password_policy(body.new_password)
+    if problem:
+        raise HTTPException(422, problem)
+    with owner_tx() as tx:
+        row = tx.one("SELECT password_hash FROM users WHERE user_id = %(u)s", {"u": user["user_id"]})
+        ok = verify_password(body.current_password, row["password_hash"])
+        if ok:
+            tx.run("UPDATE users SET password_hash = %(p)s WHERE user_id = %(u)s",
+                   {"p": hash_password(body.new_password), "u": user["user_id"]})
+            tx.audit(user["email"], "user.password_changed", "user", user["user_id"], {})
+    if not ok:
+        raise HTTPException(403, "current password is wrong")
+    return {"ok": True}
 
 
 @app.get("/api/security-events")

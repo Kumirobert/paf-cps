@@ -10,7 +10,14 @@
 
 **Training data.** `ref-0.1`: a 25% sample of the synthetic benchmark training split. Federated candidates: `ref-0.1` plus clipped local updates trained on each operator's labeled history and reviewed alerts.
 
-**Evaluation.** Held-out synthetic benchmark test split (3 asset profiles, 3 days each, labeled events). Reported per model in the registry: precision, recall, F1, false positives per hour, expected calibration error.
+**Evaluation.** Held-out synthetic benchmark test split: 3 asset profiles, 3 days each, 27 labeled events including three hard cases (an attack inside every limit, a legitimate fast ramp, a maintenance command burst). Reported per model in the registry: precision, recall, F1, false positives per hour, expected calibration error.
+
+| Model | Precision | Recall | F1 | False positives per hour | Calibration error |
+| --- | --- | --- | --- | --- | --- |
+| ref-0.1 | 0.326 | 1.000 | 0.491 | 4.00 | 0.321 |
+| Federated candidate (secure round) | 0.496 | 1.000 | 0.663 | 1.96 | 0.224 |
+
+Source: `docs/validation/validation-report.md`. Both models over-predict at the 0.5 threshold (high recall, low precision); calibration is not tuned. That is acceptable only because the model alone never raises a high alert.
 
 **Promotion.** A person with promotion rights promotes a candidate, with a written rationale, and only if its benchmark F1 is no more than 0.02 below the active model. Every promotion and rollback is recorded in `model_promotions` and the audit trail.
 

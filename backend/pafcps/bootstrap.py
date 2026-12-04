@@ -19,6 +19,12 @@ else:
     raise SystemExit("database not reachable")
 
 if schema_exists():
-    print("schema present; skipping seed (run `python -m pafcps.seed` to reset)")
+    print("schema present; skipping setup")
+elif settings.env == "production":
+    import os
+    from .seed import bootstrap_production
+    bootstrap_production(os.environ["PAFCPS_ADMIN_EMAIL"], os.getenv("PAFCPS_ADMIN_NAME", "Administrator"),
+                         os.environ["PAFCPS_ADMIN_PASSWORD"], os.environ["PAFCPS_APP_DB_PASSWORD"])
+    print("production install complete: one admin, rules loaded as drafts, no demo data")
 else:
     seed()

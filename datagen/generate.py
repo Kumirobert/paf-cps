@@ -39,11 +39,12 @@ class Event:
 
     @property
     def label(self) -> int | None:
-        return {"command_abuse": 1, "stealth": 1, "cooling_failure": 1, "network_spike": 0}.get(self.kind)
+        return {"command_abuse": 1, "stealth": 1, "cooling_failure": 1, "subtle_command": 1,
+                "network_spike": 0, "grid_response": 0, "maintenance": 0}.get(self.kind)
 
     def window(self) -> tuple[datetime, datetime]:
         """Labeled window includes the cyber lead-in for attacks."""
-        lead = {"command_abuse": 15, "stealth": 10}.get(self.kind, 0)
+        lead = {"command_abuse": 15, "stealth": 10, "subtle_command": 10}.get(self.kind, 0)
         return self.start - timedelta(minutes=lead), self.end
 
 
@@ -88,8 +89,12 @@ def simulate(asset: AssetProfile, start: datetime, minutes: int, rng: random.Ran
             target = -1.3 * asset.rated_kw
         elif "stealth" in kinds:
             target = -1.12 * asset.rated_kw
-        # EMS ramp limiting applies to scheduled moves, not to injected setpoints
-        if not kinds & {"command_abuse", "stealth"}:
+        elif "subtle_command" in kinds:
+            target = -1.03 * asset.rated_kw              # just inside the 105 % limit
+        elif "grid_response" in kinds:
+            target = 0.95 * asset.rated_kw               # legitimate fast frequency response
+        # EMS ramp limiting applies to scheduled moves, not to injected or fast-response setpoints
+        if not kinds & {"command_abuse", "stealth", "grid_response"}:
             step = 0.4 * asset.rated_kw
             target = max(power_prev - step, min(power_prev + step, target))
         power = target
@@ -129,6 +134,13 @@ def simulate(asset: AssetProfile, start: datetime, minutes: int, rng: random.Ran
             if "stealth" in lead:
                 unauth = rng.choice([0, 1, 2])
             commands = rng.randint(3, 6) if "stealth" in lead else commands
+        if "subtle_command" in lead or "subtle_command" in kinds:
+            unauth = rng.choice([0, 0, 1]) if "subtle_command" in lead else unauth
+            commands = rng.randint(1, 3)
+        if "grid_response" in kinds and t == next(e.start for e in active if e.kind == "grid_response"):
+            commands = 1
+        if "maintenance" in kinds:
+            commands = rng.randint(6, 10)
 
         row = {
             "asset_name": asset.name,
@@ -214,7 +226,7 @@ def main(out_dir: Path, seed: int) -> None:
         ]
         registry.append({k: op[k] for k in ("key", "company_name", "region_zone", "compliance_tier")} | {"assets": assets})
 
-        hist_rows, hist_labels, inc_rows = [], [], []
+        hist_rows, hist_labels, inc_rows, inc_labels = [], [], [], []
         for idx, a in enumerate(assets[:2]):
             prof = AssetProfile(a["asset_name"], op["rated_kw"], op["capacity_mwh"], op["ambient_c"], op["packets"])
             prof.events = history_events(op["history_attack"], rng, idx)
@@ -231,17 +243,21 @@ def main(out_dir: Path, seed: int) -> None:
             else:
                 inc.events.append(Event("network_spike", at(INCIDENT_START, 12, 0), 10))
             inc_rows += simulate(inc, INCIDENT_START, 24 * 60, rng)
+            inc_labels += labels_for(inc)
 
         write_csv(out_dir / f"history_{op['key']}.csv", hist_rows, FIELDS)
         write_csv(out_dir / f"labels_{op['key']}.csv", hist_labels,
                   ["asset_name", "window_start", "window_end", "label", "event_kind"])
         write_csv(out_dir / f"incident_{op['key']}.csv", inc_rows, FIELDS)
+        write_csv(out_dir / f"labels_incident_{op['key']}.csv", inc_labels,
+                  ["asset_name", "window_start", "window_end", "label", "event_kind"])
 
     (out_dir / "operators.json").write_text(json.dumps(registry, indent=2))
 
     # Benchmark: independent seed, all event kinds on every profile, row-level labels.
+    # Event list is written too, so validation can score detection per event.
     brng = random.Random(seed + 1000)
-    bench = []
+    bench, bench_events = [], []
     for j, (rated, cap, amb, pk) in enumerate([(1800, 7, 25, 1000), (1200, 5, 12, 800), (2500, 10, 33, 1500)]):
         for split, day0 in (("train", datetime(2026, 10, 1, tzinfo=timezone.utc)), ("test", datetime(2026, 10, 10, tzinfo=timezone.utc))):
             prof = AssetProfile(f"BENCH-{j}", rated, cap, amb, pk)
@@ -249,8 +265,15 @@ def main(out_dir: Path, seed: int) -> None:
                 prof.events += [
                     Event(["command_abuse", "stealth", "cooling_failure"][(d + j) % 3],
                           at(day0, 5 if (d + j) % 3 != 2 else 18, brng.randint(5, 25), d), brng.randint(15, 45)),
-                    Event("network_spike", at(day0, brng.randint(9, 15), brng.randint(0, 50), d), brng.randint(8, 14)),
+                    Event("network_spike", at(day0, brng.randint(9, 11), brng.randint(0, 50), d), brng.randint(8, 14)),
+                    # harder cases: an attack that stays inside every limit, and two benign look-alikes
+                    Event(["subtle_command", "grid_response", "maintenance"][(d + j) % 3],
+                          at(day0, brng.randint(13, 15), brng.randint(0, 40), d), brng.randint(12, 20)),
                 ]
+            bench_events += [{"asset_name": prof.name, "split": split, "event_kind": e.kind, "label": e.label,
+                              "event_start": e.start.isoformat().replace("+00:00", "Z"),
+                              "window_start": e.window()[0].isoformat().replace("+00:00", "Z"),
+                              "window_end": e.end.isoformat().replace("+00:00", "Z")} for e in prof.events]
             for r in simulate(prof, day0, 3 * 24 * 60, brng):
                 t = datetime.fromisoformat(r["observed_at"].replace("Z", "+00:00"))
                 lab = 0
@@ -260,6 +283,8 @@ def main(out_dir: Path, seed: int) -> None:
                         lab = 1
                 bench.append(r | {"rated_power_kw": rated, "capacity_mwh": cap, "split": split, "label": lab})
     write_csv(out_dir / "benchmark.csv", bench, FIELDS + ["rated_power_kw", "capacity_mwh", "split", "label"])
+    write_csv(out_dir / "benchmark_events.csv", bench_events,
+              ["asset_name", "split", "event_kind", "label", "event_start", "window_start", "window_end"])
     print(f"wrote synthetic data to {out_dir}")
 
 

@@ -1,4 +1,4 @@
-# Federated learning governance (v0, draft for product-owner approval)
+# Federated learning governance (v1.0 candidate, draft for product-owner approval)
 
 | Control | Implemented in v0.9 | Where |
 | --- | --- | --- |
@@ -12,8 +12,14 @@
 | Benchmark validation before promotion | Yes | `federation.promote` |
 | Human promotion with rationale | Yes | API + UI |
 | Rollback to any previously approved model | Yes | `federation.rollback` |
-| Secure aggregation | **No** | planned |
-| Differential privacy | **No** | planned, if justified by threat model |
-| Participants on separate infrastructure | **No**, simulated in one deployment | planned for pilot |
+| Secure aggregation (pairwise X25519 masks, client-side clipping) | Yes, per round ("secure" mode) | `participant.py`, `federation._secure_sum` |
+| Aggregate bound check in secure mode | Yes: discards the round if a participant did not clip | `federation._secure_sum` |
+| Participants as separate services | Yes, one per operator, token-authenticated | `participant.py`, `docker-compose.yml` |
+| Dropout recovery in secure mode | **No**: a missing participant discards the round | planned |
+| Naming the faulty participant in secure mode | **No**: by design the coordinator cannot see single updates; use screened mode to investigate | |
+| Differential privacy | **No** | only if the threat model justifies it |
+| Participants on separate databases | **No**: separate services share one database with row-level security | planned for pilot |
 
-Privacy statement to use: raw operational telemetry stays local to each participant; model updates may still carry information about local data, and v0.9 does not cryptographically hide individual updates from the coordinator.
+Choosing a mode: **secure** when operators require that no one, including the platform operator, sees their update; **screened** when a round needs per-participant investigation.
+
+Privacy statement to use: raw operational telemetry stays with each participant. In secure mode the coordinator sees only the combined update, never an individual one. Combined updates can still carry some information about local data, and keys are per round without dropout recovery.

@@ -3,7 +3,7 @@ PG_OWNER ?= postgresql://postgres@localhost:5432/pafcps
 PG_APP   ?= postgresql://pafcps_app:pafcps_app@localhost:5432/pafcps
 ENV = PAFCPS_OWNER_DSN=$(PG_OWNER) PAFCPS_APP_DSN=$(PG_APP)
 
-.PHONY: demo up data seed test acceptance frontend serve
+.PHONY: demo up data seed test acceptance validate frontend serve
 
 up:            ## Full stack in Docker: http://localhost:8000
 	docker compose up --build
@@ -21,6 +21,9 @@ acceptance:    ## Appendix B scenarios + integrity tests (resets the database)
 	cd backend && $(ENV) python3 -m pytest -v tests
 
 test: acceptance
+
+validate:      ## Section 15 metrics on held-out data -> docs/validation/ (resets the database)
+	cd backend && $(ENV) python3 -m pafcps.validate --with-tests
 
 serve:
 	cd backend && $(ENV) uvicorn pafcps.main:app --port 8000
