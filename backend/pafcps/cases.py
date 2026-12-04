@@ -86,7 +86,7 @@ def submit_for_decision(tx: Tx, case_id, note: str, user: dict) -> dict:
     tx.run("""INSERT INTO notifications(user_id, operator_id, kind, message, entity_type, entity_id)
               SELECT m.user_id, %(op)s, 'decision.requested', %(msg)s, 'case', %(c)s
               FROM operator_memberships m JOIN users u USING (user_id)
-              WHERE m.operator_id = %(op)s AND u.role IN ('approver','admin') AND u.is_active""",
+              WHERE m.operator_id = %(op)s AND u.role IN ('approver','admin','tester') AND u.is_active""",
            {"op": c["operator_id"], "msg": f"Decision requested: {c['title']}", "c": case_id})
     tx.audit(user["email"], "case.submitted_for_decision", "case", case_id, {"note": note}, c["operator_id"])
     return {"status": "awaiting_decision"}
@@ -144,7 +144,7 @@ def verify(tx: Tx, case_id, user: dict, method: str = "telemetry_followup", note
     if action is None:
         raise WorkflowError("there is no recorded action to verify")
     if method == "manual":
-        if user["role"] not in ("approver", "admin"):
+        if user["role"] not in ("approver", "admin", "tester"):
             raise WorkflowError("manual verification requires an approver")
         if not note:
             raise WorkflowError("manual verification needs a note describing the evidence")

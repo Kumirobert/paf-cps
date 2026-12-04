@@ -36,3 +36,31 @@ jobs:
         run: docker compose ps && docker compose logs --tail 200
       - if: always()
         run: docker compose down -v
+  public-smoke:
+    # The hosted setup: Caddy in front on 80/443 with HTTPS, API not published, tester and owner passwords set.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PAFCPS_DOMAIN: localhost
+      PAFCPS_DEMO_PASSWORD: ci-tester-password
+      PAFCPS_OWNER_PASSWORD: ci-owner-password
+      COMPOSE: docker compose -f docker-compose.yml -f deploy/docker-compose.public.yml
+    steps:
+      - uses: actions/checkout@v4
+      - run: $COMPOSE up -d --build --wait --wait-timeout 600
+      - name: HTTPS serves the app; port 8000 is closed
+        run: |
+          curl -fsSk https://localhost/ | grep -q '<div id="root">'
+          curl -fsSk https://localhost/api/system | grep -q '"control_actions_enabled":false'
+          ! curl -fsS --max-time 5 http://localhost:8000/api/system
+      - name: Tester signs in by username; tester password does not open the owner account
+        run: |
+          login() { curl -sk -o /dev/null -w '%{http_code}' -X POST https://localhost/api/auth/login -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$2\"}"; }
+          test "$(login tester ci-tester-password)" = 200
+          test "$(login robert ci-tester-password)" = 401
+          test "$(login robert ci-owner-password)" = 200
+          test "$(login tester paf-cps-demo)" = 401
+      - if: failure()
+        run: $COMPOSE ps && $COMPOSE logs --tail 200
+      - if: always()
+        run: $COMPOSE down -v

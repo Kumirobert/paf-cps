@@ -10,6 +10,8 @@ evidence use.
 """
 from __future__ import annotations
 
+import os
+
 import json
 import sys
 
@@ -22,7 +24,11 @@ from .ingest import import_labels, import_telemetry
 from .model import artifact_hash
 from .security import hash_password
 
-DEMO_PASSWORD = "paf-cps-demo"
+# Every demo account shares one password. Set PAFCPS_DEMO_PASSWORD on any copy other people can reach
+# and hand it out yourself; the sign-in page never shows it.
+DEMO_PASSWORD = os.getenv("PAFCPS_DEMO_PASSWORD") or "paf-cps-demo"
+# The product owner's own account gets a separate password, so testers cannot sign in as the administrator.
+OWNER_PASSWORD = os.getenv("PAFCPS_OWNER_PASSWORD") or DEMO_PASSWORD
 SEED_ACTOR = "demo-seed (not a human approval)"
 
 
@@ -53,6 +59,7 @@ def seed(with_incidents: bool = True, quiet: bool = False) -> dict:
 
         users = [
             ("robert@paf-cps.demo", "Robert Kumi Adu-Gyamfi (product owner)", "admin", list(ids["operators"])),
+            ("tester@paf-cps.demo", "Invited tester", "tester", list(ids["operators"])),
             ("engineer@paf-cps.demo", "Dana Okafor (OT engineer)", "engineer", list(ids["operators"])),
             ("analyst.gulf@paf-cps.demo", "Gulf analyst", "analyst", ["gulf"]),
             ("approver.gulf@paf-cps.demo", "Gulf shift supervisor", "approver", ["gulf"]),
@@ -61,7 +68,7 @@ def seed(with_incidents: bool = True, quiet: bool = False) -> dict:
         ]
         for email, name, role, ops in users:
             uid = tx.one("""INSERT INTO users(email, full_name, password_hash, role) VALUES (%(e)s, %(n)s, %(p)s, %(r)s)
-                            RETURNING user_id""", {"e": email, "n": name, "p": hash_password(DEMO_PASSWORD), "r": role})["user_id"]
+                            RETURNING user_id""", {"e": email, "n": name, "p": hash_password(OWNER_PASSWORD if role == "admin" else DEMO_PASSWORD), "r": role})["user_id"]
             ids["users"][email] = uid
             for k in ops:
                 tx.run("INSERT INTO operator_memberships(user_id, operator_id) VALUES (%(u)s, %(o)s)",
@@ -85,7 +92,7 @@ def seed(with_incidents: bool = True, quiet: bool = False) -> dict:
                 results[f"incident_{key}"] = import_telemetry(tx, oid, robert, SEED_ACTOR, f"incident_{key}.csv", inc)
     if not quiet:
         print(json.dumps({k: v for k, v in results.items()}, indent=2, default=str))
-        print(f"\nDemo accounts (password '{DEMO_PASSWORD}', development only):")
+        print("\nDemo accounts (password from PAFCPS_DEMO_PASSWORD; development default otherwise):")
         for email in ids["users"]:
             print("  ", email)
     return ids | {"results": results}

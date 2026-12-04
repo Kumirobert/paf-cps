@@ -27,7 +27,7 @@ CREATE TABLE users (
   email VARCHAR(255) NOT NULL UNIQUE,
   full_name VARCHAR(150) NOT NULL,
   password_hash TEXT NOT NULL,
-  role VARCHAR(20) NOT NULL CHECK (role IN ('admin','analyst','engineer','approver')),
+  role VARCHAR(20) NOT NULL CHECK (role IN ('admin','analyst','engineer','approver','tester')),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

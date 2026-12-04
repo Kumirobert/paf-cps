@@ -182,15 +182,6 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; colo
 .signin-form { width: 100%; max-width: 420px; }
 .signin-form h1 { font-size: 44px; font-weight: 600; letter-spacing: -0.01em; }
 .signin-sub { margin: 4px 0 32px; color: var(--muted); font-size: 17px; }
-.acct { border: 0; padding: 0; margin: 0 0 22px; }
-.acct legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; padding: 0; }
-.acct-opt { display: grid; grid-template-columns: 1fr; padding: 10px 14px 10px 16px; border: 1px solid var(--line); border-left: 3px solid transparent; cursor: pointer; margin-top: -1px; position: relative; transition: background 0.12s; }
-.acct-opt:hover { background: #faf8f2; }
-.acct-opt.on { border-left-color: var(--gold); background: #fbf7ea; z-index: 1; border-color: #e6d7a6; border-left-color: var(--gold); }
-.acct-opt input { position: absolute; opacity: 0; pointer-events: none; }
-.acct-opt:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 1px; }
-.acct-name { font-weight: 600; font-size: 15px; }
-.acct-role { font-size: 13px; color: var(--muted); }
 .field { display: block; margin-bottom: 18px; }
 .field > span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 .field input { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid #bdbdbd; border-radius: 0; background: var(--white); }

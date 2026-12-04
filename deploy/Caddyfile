@@ -1,0 +1,5 @@
+# Public front door: HTTPS certificate from Let's Encrypt, then everything goes to the PAF-CPS API.
+{$PAFCPS_DOMAIN} {
+	encode gzip
+	reverse_proxy api:8000
+}

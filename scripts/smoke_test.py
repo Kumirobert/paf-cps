@@ -11,6 +11,7 @@ Standard library only, so a tester can run it without installing anything. Exit 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -18,7 +19,8 @@ import urllib.request
 
 BASE = next((a for a in sys.argv[1:] if not a.startswith("--")), "http://localhost:8000").rstrip("/")
 RUN_FEDERATION = "--federation" in sys.argv
-PASSWORD = "paf-cps-demo"
+PASSWORD = os.getenv("PAFCPS_DEMO_PASSWORD") or "paf-cps-demo"
+OWNER_PASSWORD = os.getenv("PAFCPS_OWNER_PASSWORD") or PASSWORD
 results: list[tuple[bool, str]] = []
 
 
@@ -42,7 +44,8 @@ def check(name: str, fn) -> None:
 
 
 def login(email: str) -> str:
-    return call("POST", "/api/auth/login", body={"email": email, "password": PASSWORD})["token"]
+    pw = OWNER_PASSWORD if email.startswith("robert") else PASSWORD
+    return call("POST", "/api/auth/login", body={"email": email, "password": pw})["token"]
 
 
 def wait_until_up() -> None:
@@ -74,6 +77,13 @@ def main() -> int:
     def admin_login():
         state["admin"] = login("robert@paf-cps.demo")
     check("Product owner can sign in", admin_login)
+
+    def tester_login():
+        tok = login("tester")
+        me = call("GET", "/api/me", tok)
+        assert me["role"] == "tester" and "users" not in me["permissions"], me
+        return "signed in by username; cannot manage accounts"
+    check("Invited tester can sign in with a username", tester_login)
 
     def bad_login():
         try:

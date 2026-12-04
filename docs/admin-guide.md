@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `PAFCPS_ENV` | `demo` (default) | `production` |
 | Data | 3 synthetic operators, 4 days of history, 1 incident day each | none |
-| Accounts | 6 demo accounts, password `paf-cps-demo` | one admin from your settings |
+| Accounts | 7 demo accounts including `tester`; passwords from `PAFCPS_DEMO_PASSWORD` and `PAFCPS_OWNER_PASSWORD` (local default `paf-cps-demo`) | one admin from your settings |
 | Safety rules | approved by "demo seed (not a human approval)" | loaded as drafts; detection waits for approval |
 | Secrets | development defaults allowed | refuses to start with development secrets |
 

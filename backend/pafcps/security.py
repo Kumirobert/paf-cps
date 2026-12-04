@@ -20,6 +20,8 @@ PERMISSIONS = {
     "engineer": {"read", "import", "review", "case_work", "rules_draft", "assets", "evidence"},
     "analyst": {"read", "import", "review", "case_work", "evidence"},
 }
+# Invited testers can try every workflow across all operators, but cannot manage accounts.
+PERMISSIONS["tester"] = PERMISSIONS["admin"] - {"users"}
 
 
 def hash_password(password: str) -> str:

@@ -32,6 +32,8 @@ services:
       <<: *backend-env
       PAFCPS_SECRET_KEY: ${PAFCPS_SECRET_KEY:-change-me-before-sharing}
       PAFCPS_ENV: ${PAFCPS_ENV:-demo}
+      PAFCPS_DEMO_PASSWORD: ${PAFCPS_DEMO_PASSWORD:-}
+      PAFCPS_OWNER_PASSWORD: ${PAFCPS_OWNER_PASSWORD:-}
       PAFCPS_OBJECT_STORE: /var/pafcps/objects
       PAFCPS_APP_DB_PASSWORD: ${PAFCPS_APP_DB_PASSWORD:-}
       PAFCPS_ADMIN_EMAIL: ${PAFCPS_ADMIN_EMAIL:-}
