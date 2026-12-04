@@ -1,0 +1,133 @@
+name: Test report
+description: Results from working through TESTING.md
+title: "Test report: "
+labels: ["test-report"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for testing. Mark each scenario from [TESTING.md](https://github.com/Kumirobert/paf-cps/blob/main/TESTING.md). Notes are optional but very useful.
+  - type: input
+    id: tester
+    attributes:
+      label: Your name and role
+      placeholder: e.g. Jane Doe, OT security engineer
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How did you run it?
+      options: ["GitHub Codespace", "Docker Desktop on Windows", "Docker Desktop on Mac", "Docker on Linux", "Other"]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: e.g. Chrome 131
+  - type: dropdown
+    id: t1
+    attributes:
+      label: "T1. Home page and sign-in"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t2
+    attributes:
+      label: "T2. Overview and alerts"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t3
+    attributes:
+      label: "T3. Read the Gulf Coast alert"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t4
+    attributes:
+      label: "T4. Work the case as the analyst"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t5
+    attributes:
+      label: "T5. Decide as the supervisor"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t6
+    attributes:
+      label: "T6. Record, verify, close and export"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t7
+    attributes:
+      label: "T7. Operator isolation"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t8
+    attributes:
+      label: "T8. A fault that is not an attack"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t9
+    attributes:
+      label: "T9. Sensor dropout"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t10
+    attributes:
+      label: "T10. Federated learning"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t11
+    attributes:
+      label: "T11. Safety rules"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t12
+    attributes:
+      label: "T12. Audit trail and validation"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: dropdown
+    id: t13
+    attributes:
+      label: "T13. Phone"
+      options: ["Pass", "Fail", "Unclear", "Skipped"]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes on failures or anything unclear
+      description: Which scenario, what you did, what you expected, what happened.
+  - type: textarea
+    id: overall
+    attributes:
+      label: Overall impression
+      description: Would this help the people on shift? What is missing?
+  - type: textarea
+    id: smoke
+    attributes:
+      label: Smoke test output (optional)
+      render: text

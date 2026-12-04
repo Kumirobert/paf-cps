@@ -15,8 +15,15 @@ Physics-Aware Federated Cyber-Physical Security Platform for energy OT/ICS envir
 
 ## Run it
 
+**Testers: start with [TESTING.md](TESTING.md).** It covers setup, accounts, 13 scenarios with expected results, and how to send feedback.
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Kumirobert/paf-cps) runs the whole system in your browser with nothing to install.
+
+On your own machine with Docker:
+
 ```bash
 docker compose up --build        # then open http://localhost:8000
+python3 scripts/smoke_test.py    # 11 end-to-end checks against the running copy
 ```
 
 Sign in as `robert@paf-cps.demo` (product owner) or another demo account listed on the sign-in page. All demo accounts use the development password `paf-cps-demo`. Change `PAFCPS_SECRET_KEY` and the database passwords before the demo leaves your machine.
@@ -59,7 +66,7 @@ Stack: Python 3.12, FastAPI, PostgreSQL 16, NumPy, React + TypeScript (Vite), Do
 
 ## Acceptance tests
 
-`backend/tests/` holds 33 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data.
+`backend/tests/` holds 36 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data. In CI, the `compose-smoke` job builds and starts the full Docker Compose stack (database, API, three participant services) and runs `scripts/smoke_test.py`, including a secure federated round over HTTP.
 
 ## Limitations (read before citing any result)
 
