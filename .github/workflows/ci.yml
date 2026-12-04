@@ -23,3 +23,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
       - run: cd frontend && npm ci && npm run build
+  compose-smoke:
+    # Builds and starts the full Docker Compose stack (database, API, three participant services)
+    # exactly as a tester would, then runs the smoke test including a secure federated round.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait --wait-timeout 600
+      - run: python3 scripts/smoke_test.py http://localhost:8000 --federation
+      - if: failure()
+        run: docker compose ps && docker compose logs --tail 200
+      - if: always()
+        run: docker compose down -v
