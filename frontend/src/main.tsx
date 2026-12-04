@@ -61,6 +61,14 @@ const NAV_GROUPS: { heading: string | null; items: NavItem[] }[] = [
 function App() {
   const path = useHash();
   const [authed, setAuthed] = useState(hasToken());
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [path]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const { data: me } = useLoad<Me>(authed ? "/me" : null, [authed]);
   const { data: notes, reload } = useLoad<any[]>(authed ? "/notifications" : null, [authed, path]);
   const { data: work } = useLoad<any>(authed ? "/my-work" : null, [authed, path]);
@@ -88,8 +96,21 @@ function App() {
   else page = <Overview me={me} />;
 
   return (
-    <div className="shell">
-      <nav className="side" aria-label="Main">
+    <div className={`shell${menuOpen ? " menu-open" : ""}`}>
+      <header className="mobile-bar">
+        <button type="button" className="menu-btn" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="main-nav"
+          onClick={() => setMenuOpen((o) => !o)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {menuOpen
+              ? <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              : <path d="M4 7 H20 M4 12 H20 M4 17 H20" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />}
+          </svg>
+          {!menuOpen && unread + (work?.total || 0) > 0 && <span className="dot" aria-hidden="true" />}
+        </button>
+        <a className="mobile-brand" href="#/welcome">PAF-CPS</a>
+      </header>
+      <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+      <nav className="side" id="main-nav" aria-label="Main">
         <a className="brand" href="#/welcome" aria-label="PAF-CPS home page">
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <path d="M2 20 H9 L12 8 L16 22 L19 14 H26" fill="none" stroke="#d4a93a" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
