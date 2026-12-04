@@ -84,7 +84,7 @@ function App() {
           <b>{me.full_name}</b>
           {me.role} · {me.operators.length} operator{me.operators.length === 1 ? "" : "s"}
           <div style={{ marginTop: 8 }}>
-            <a href="#/login" onClick={() => { setToken(null); setAuthed(false); }} style={{ padding: 0 }}>Sign out</a>
+            <a href="#/" onClick={() => { setToken(null); setAuthed(false); }} style={{ padding: 0 }}>Sign out</a>
           </div>
         </div>
       </nav>
