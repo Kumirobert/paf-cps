@@ -1,9 +1,9 @@
 # The product owner must approve changes to what the system decides.
-/docs/requirements/   @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/docs/adr/            @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/rules/               @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/taxonomy/            @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/governance/          @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/backend/pafcps/twin.py        @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/backend/pafcps/detection.py   @REPLACE-WITH-ROBERT-GITHUB-USERNAME
-/backend/pafcps/federation.py  @REPLACE-WITH-ROBERT-GITHUB-USERNAME
+/docs/requirements/   @Kumirobert
+/docs/adr/            @Kumirobert
+/rules/               @Kumirobert
+/taxonomy/            @Kumirobert
+/governance/          @Kumirobert
+/backend/pafcps/twin.py        @Kumirobert
+/backend/pafcps/detection.py   @Kumirobert
+/backend/pafcps/federation.py  @Kumirobert
