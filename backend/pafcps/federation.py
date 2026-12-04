@@ -68,38 +68,17 @@ def local_train(tx: Tx, base: dict) -> dict:
             "local_metrics": mdl.evaluate(local, X_, y_)}
 
 
-def run_round(started_by, actor: str, simulate_faulty_participant: bool = False) -> dict:
-    with owner_tx() as otx:
-        base_row = otx.one("SELECT * FROM model_registry WHERE is_active")
-        participants = otx.all("""SELECT p.participant_id, p.operator_id, o.company_name FROM federated_participants p
-                                  JOIN operators o USING (operator_id) WHERE p.status = 'active' ORDER BY o.company_name""")
-        rnd = otx.one("""INSERT INTO federated_rounds(base_model_id, aggregation_method, clip_norm, participant_count, started_by)
-                         VALUES (%(b)s, 'fedavg_clipped_median_screen', %(c)s, %(n)s, %(u)s) RETURNING round_id""",
-                      {"b": base_row["model_id"], "c": CLIP_NORM, "n": len(participants), "u": started_by})
-    base = base_row["parameters"]
-    round_id = rnd["round_id"]
-
-    updates = []
-    for i, p in enumerate(participants):
-        with app_tx([p["operator_id"]]) as tx:          # tenant boundary: raw telemetry stays in here
-            u = local_train(tx, base)
-        u |= {"participant_id": p["participant_id"], "operator": p["company_name"], "test_harness_fault": False}
-        if simulate_faulty_participant and i == len(participants) - 1 and u["delta"] is not None:
-            # Test harness only: emulate a poisoned / malformed participant update.
-            u["delta"] = -40.0 * u["delta"] + 5.0
-            u["test_harness_fault"] = True
-        updates.append(u)
-
-    raw = [u for u in updates if u["delta"] is not None]
-    norms = [float(np.linalg.norm(u["delta"])) for u in raw if np.all(np.isfinite(u["delta"]))]
-    med_norm = float(np.median(norms)) if norms else 0.0
+def _screen(updates: list[dict]) -> tuple[list, list]:
+    """Screened mode: the coordinator sees each delta, quarantines outliers, clips the rest."""
+    raw = [u for u in updates if u.get("delta") is not None]
     finite = [u["delta"] for u in raw if np.all(np.isfinite(u["delta"]))]
+    norms = [float(np.linalg.norm(d)) for d in finite]
+    med_norm = float(np.median(norms)) if norms else 0.0
     med_dir = np.median(np.array(finite), axis=0) if finite else None
-
     accepted, records = [], []
     for u in updates:
         rec = {"participant_id": u["participant_id"], "n": u["n"], "clipped": False}
-        d = u["delta"]
+        d = u.get("delta")
         if d is None:
             rec |= {"norm": 0.0, "status": "QUARANTINED", "reason": "no labeled local data", "sha": "0" * 64}
             records.append(rec)
@@ -125,15 +104,85 @@ def run_round(started_by, actor: str, simulate_faulty_participant: bool = False)
             rec |= {"status": "ACCEPTED", "reason": None}
             accepted.append((u["n"], d))
         records.append(rec)
+    if not accepted:
+        return None, records
+    total = sum(n for n, _ in accepted)
+    return sum(n * d for n, d in accepted) / total, records
 
-    metrics: dict = {"participants": [
-        {"operator": u["operator"], "n": u["n"], "positives": u.get("positives", 0),
-         "test_harness_fault": u["test_harness_fault"]} for u in updates]}
+
+def _secure_sum(updates: list[dict]) -> tuple[np.ndarray | None, list, str | None]:
+    """Secure mode: only masked vectors arrive; their sum is the weighted sum of clipped deltas."""
+    records, masked, total = [], [], 0
+    for u in updates:
+        rec = {"participant_id": u["participant_id"], "n": u["n"], "clipped": True, "norm": None}
+        if u.get("masked") is None:
+            rec |= {"status": "QUARANTINED", "reason": "no labeled local data", "sha": "0" * 64}
+        else:
+            rec |= {"status": "MASKED", "reason": "contents hidden by secure aggregation",
+                    "sha": hashlib.sha256(np.asarray(u["masked"]).tobytes()).hexdigest()}
+            masked.append(np.asarray(u["masked"], dtype=float))
+            total += u["n"]
+        records.append(rec)
+    if len(masked) != len(updates):
+        # Without dropout recovery, missing participants leave masks uncancelled.
+        return None, records, "a participant sent no update, so the masks cannot cancel; round discarded"
+    agg = sum(masked) / total
+    if not np.all(np.isfinite(agg)):
+        return None, records, "aggregate has non-finite values; round discarded"
+    norm = float(np.linalg.norm(agg))
+    if norm > CLIP_NORM * 1.0001:
+        # A weighted mean of vectors clipped to CLIP_NORM cannot exceed it: someone did not clip.
+        return None, records, (f"aggregate norm {norm:.2f} exceeds the clip bound {CLIP_NORM}; "
+                               f"a participant did not clip; round discarded")
+    return agg, records, None
+
+
+def run_round(started_by, actor: str, simulate_faulty_participant: bool = False, mode: str = "screened") -> dict:
+    from .participant import transport
+    if mode not in ("screened", "secure"):
+        raise GovernanceError("mode must be screened or secure")
+    method = "fedavg_clipped_median_screen" if mode == "screened" else "secure_aggregation_pairwise_masks"
+    with owner_tx() as otx:
+        base_row = otx.one("SELECT * FROM model_registry WHERE is_active")
+        participants = otx.all("""SELECT p.participant_id, p.operator_id, o.company_name FROM federated_participants p
+                                  JOIN operators o USING (operator_id) WHERE p.status = 'active' ORDER BY o.company_name""")
+        rnd = otx.one("""INSERT INTO federated_rounds(base_model_id, aggregation_method, clip_norm, participant_count, started_by, mode)
+                         VALUES (%(b)s, %(m)s, %(c)s, %(n)s, %(u)s, %(mode)s) RETURNING round_id""",
+                      {"b": base_row["model_id"], "m": method, "c": CLIP_NORM, "n": len(participants), "u": started_by, "mode": mode})
+    base = base_row["parameters"]
+    round_id = rnd["round_id"]
+    t = transport()
+
+    peers = {}
+    if mode == "secure":
+        for p in participants:
+            peers[str(p["participant_id"])] = t.key(p, round_id)
+
+    updates = []
+    for i, p in enumerate(participants):
+        fault = simulate_faulty_participant and i == len(participants) - 1
+        r = t.update(p, round_id, base=base, mode=mode, clip_norm=CLIP_NORM, me=str(p["participant_id"]),
+                     peers=peers or None, test_harness_fault=fault)
+        updates.append({"participant_id": p["participant_id"], "operator": p["company_name"], "n": r["n"],
+                        "positives": r.get("positives", 0), "test_harness_fault": fault,
+                        "delta": np.asarray(r["delta"], dtype=float) if r.get("delta") is not None else None,
+                        "masked": r.get("masked")})
+
+    discard_reason = None
+    if mode == "screened":
+        agg, records = _screen(updates)
+    else:
+        agg, records, discard_reason = _secure_sum(updates)
+    accepted = [r for r in records if r["status"] in ("ACCEPTED", "MASKED")] if agg is not None else []
+
+    metrics: dict = {"mode": mode, "participants": [
+        {"operator": u["operator"], "n": u["n"], "positives": u["positives"], "test_harness_fault": u["test_harness_fault"]}
+        for u in updates]}
+    if discard_reason:
+        metrics["discarded"] = discard_reason
     candidate_id = None
     status = "failed"
-    if accepted:
-        total = sum(n for n, _ in accepted)
-        agg = sum(n * d for n, d in accepted) / total
+    if agg is not None:
         cand = mdl.from_vec(mdl.vec(base) + agg, base)
         Xte, yte = benchmark.load()["test"]
         base_m, cand_m = mdl.evaluate(base, Xte, yte), mdl.evaluate(cand, Xte, yte)
@@ -141,30 +190,33 @@ def run_round(started_by, actor: str, simulate_faulty_participant: bool = False)
                     "f1_change": round(cand_m["f1"] - base_m["f1"], 4)}
         status = "completed"
     with owner_tx() as otx:
-        if accepted:
+        if agg is not None:
             version = f"fed-r{round_id}"
             row = otx.one("""INSERT INTO model_registry(model_version, model_type, artifact_sha256, feature_schema_version,
                                parameters, metrics, validation_status, parent_model_id)
                              VALUES (%(v)s, 'logistic_regression', %(h)s, %(f)s, %(p)s, %(m)s, 'CANDIDATE', %(b)s)
                              RETURNING model_id""",
                           {"v": version, "h": mdl.artifact_hash(cand), "f": cand["feature_schema_version"], "p": cand,
-                           "m": {"benchmark": cand_m, "round_id": round_id}, "b": base_row["model_id"]})
+                           "m": {"benchmark": cand_m, "round_id": round_id, "mode": mode}, "b": base_row["model_id"]})
             candidate_id = row["model_id"]
         for r in records:
             otx.run("""INSERT INTO federated_updates(round_id, participant_id, n_samples, update_norm, clipped, status, reason, update_sha256)
                        VALUES (%(r)s, %(p)s, %(n)s, %(norm)s, %(c)s, %(s)s, %(re)s, %(h)s)""",
-                    {"r": round_id, "p": r["participant_id"], "n": r["n"], "norm": round(min(r["norm"], 1e6), 5),
+                    {"r": round_id, "p": r["participant_id"], "n": r["n"],
+                     "norm": None if r["norm"] is None else round(min(r["norm"], 1e6), 5),
                      "c": r["clipped"], "s": r["status"], "re": r["reason"], "h": r["sha"]})
         otx.run("""UPDATE federated_rounds SET status = %(s)s, candidate_model_id = %(c)s, accepted_updates = %(a)s,
                      rejected_updates = %(rj)s, metrics = %(m)s, completed_at = now() WHERE round_id = %(r)s""",
                 {"s": status, "c": candidate_id, "a": len(accepted), "rj": len(records) - len(accepted),
                  "m": metrics, "r": round_id})
         otx.audit(actor, "federation.round_completed", "federated_round", round_id,
-                  {"accepted": len(accepted), "quarantined": len(records) - len(accepted),
-                   "candidate": str(candidate_id) if candidate_id else None,
+                  {"mode": mode, "accepted": len(accepted), "rejected": len(records) - len(accepted),
+                   "candidate": str(candidate_id) if candidate_id else None, "discarded": discard_reason,
                    "f1_change": metrics.get("f1_change"), "test_harness_fault": simulate_faulty_participant})
-    return {"round_id": round_id, "status": status, "candidate_model_id": str(candidate_id) if candidate_id else None,
-            "accepted": len(accepted), "quarantined": len(records) - len(accepted), "metrics": metrics,
+    return {"round_id": round_id, "mode": mode, "status": status,
+            "candidate_model_id": str(candidate_id) if candidate_id else None,
+            "accepted": len(accepted), "quarantined": len(records) - len(accepted), "discarded": discard_reason,
+            "metrics": metrics,
             "updates": [{k: v for k, v in r.items() if k != "sha"} | {"participant_id": str(r["participant_id"])} for r in records]}
 
 

@@ -551,18 +551,20 @@ def federation_state(user: dict = Depends(current_user)):
                                LEFT JOIN model_registry pm ON pm.model_id = p.previous_model_id
                                JOIN users u ON u.user_id = p.approved_by ORDER BY p.created_at DESC""")
     return {"participants": participants, "rounds": rounds, "updates": updates, "promotions": promotions,
-            "privacy_note": "Raw telemetry stays in each operator's scope; only clipped weight deltas reach the coordinator. "
-                            "Secure aggregation is not implemented in this release, so the coordinator can see individual deltas."}
+            "privacy_note": "Raw telemetry stays with each operator. In secure mode, participants clip their own update and add "
+                            "pairwise masks that cancel in the sum, so the coordinator sees only the total; in screened mode it "
+                            "sees each clipped update and can quarantine outliers individually."}
 
 
 class RoundIn(BaseModel):
     simulate_faulty_participant: bool = False
+    mode: Literal["screened", "secure"] = "screened"
 
 
 @app.post("/api/federation/rounds", status_code=201)
 def start_round(body: RoundIn, user: dict = Depends(current_user)):
     need(user, "federation")
-    return federation.run_round(user["user_id"], user["email"], body.simulate_faulty_participant)
+    return federation.run_round(user["user_id"], user["email"], body.simulate_faulty_participant, body.mode)
 
 
 @app.post("/api/models/{model_id}/promote")
