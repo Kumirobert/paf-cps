@@ -42,11 +42,11 @@ export default function AlertDetail({ id, me }: { id: string; me: Me }) {
               rows={a.telemetry}
               window={[a.window_start, a.window_end]}
               panels={[
-                { key: "temperature_c", label: "Temperature", color: "#b42318", unit: "°C" },
-                { key: "power_kw", label: "Power (+ discharge / − charge)", color: "#0f5e63", unit: "kW" },
-                { key: "state_of_charge_pct", label: "State of charge", color: "#5b4bb7", unit: "%" },
-                { key: "unauthorized_api_attempts", label: "Unauthorized API attempts", color: "#c2410c", unit: "/min" },
-                { key: "command_count", label: "Control commands", color: "#946c00", unit: "/min" },
+                { key: "temperature_c", label: "Temperature", color: "#000000", unit: "°C" },
+                { key: "power_kw", label: "Power (+ discharge / − charge)", color: "#555555", unit: "kW" },
+                { key: "state_of_charge_pct", label: "State of charge", color: "#7a5b12", unit: "%" },
+                { key: "unauthorized_api_attempts", label: "Unauthorized API attempts", color: "#d4a93a", unit: "/min" },
+                { key: "command_count", label: "Control commands", color: "#111111", unit: "/min" },
               ]}
             />
             <p className="note">Shaded band: the alert window. Gaps in a line are missing readings.</p>
@@ -62,7 +62,7 @@ export default function AlertDetail({ id, me }: { id: string; me: Me }) {
                     <tr key={r.rule_name}>
                       <td>{r.description}<div className="note mono">{r.rule_name} · v{r.envelope_version}</div></td>
                       <td className="mono">{r.expression}
-                        <div style={{ color: "var(--critical)", marginTop: 3 }}>{Object.entries(r.worst_observed).filter(([k]) => k !== "rated_power_kw").map(([k, v]) => `${k} = ${fmtNum(v)}`).join(", ")}</div></td>
+                        <div style={{ color: "var(--gold-deep)", fontWeight: 600, marginTop: 3 }}>{Object.entries(r.worst_observed).filter(([k]) => k !== "rated_power_kw").map(([k, v]) => `${k} = ${fmtNum(v)}`).join(", ")}</div></td>
                       <td><Sev s={r.severity} /></td>
                       <td className="mono">{fmtTime(r.first_violation)}</td>
                       <td className="num" style={{ textAlign: "right" }}>{r.violating_readings}</td>

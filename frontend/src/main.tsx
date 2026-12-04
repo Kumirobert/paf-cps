@@ -1,5 +1,9 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/500.css";
+import "@fontsource/barlow/600.css";
+import "@fontsource/barlow-semi-condensed/600.css";
 import "./styles.css";
 import { api, hasToken, setToken } from "./api";
 import { useLoad } from "./components/ui";
@@ -72,8 +76,10 @@ function App() {
     <div className="shell">
       <nav className="side" aria-label="Main">
         <a className="brand" href="#/welcome" aria-label="PAF-CPS home page">
-          <b>PAF-CPS</b>
-          <span>Physics-aware cyber-physical security</span>
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M2 20 H9 L12 8 L16 22 L19 14 H26" fill="none" stroke="#d4a93a" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+          </svg>
+          <span><b>PAF-CPS</b><span>Cyber-physical security</span></span>
         </a>
         {NAV.map(([href, label]) => (
           <a key={href} href={`#${href}`} className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>

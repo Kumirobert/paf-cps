@@ -41,8 +41,8 @@ export function TimePanels({
           y={0}
           width={Math.max(2, X(Date.parse(window[1])) - X(Date.parse(window[0])))}
           height={H - 22}
-          fill="#b42318"
-          opacity={0.07}
+          fill="#d4a93a"
+          opacity={0.16}
         />
       )}
       {panels.map((p, i) => {
@@ -65,7 +65,7 @@ export function TimePanels({
         });
         return (
           <g key={p.key}>
-            <line x1={left} x2={W - right} y1={y0 + height} y2={y0 + height} stroke="#e2e4e1" />
+            <line x1={left} x2={W - right} y1={y0 + height} y2={y0 + height} stroke="#e3e3e3" />
             <text x={left - 6} y={y0 + 10} textAnchor="end">{hi.toFixed(hi > 100 ? 0 : 1)}</text>
             <text x={left - 6} y={y0 + height} textAnchor="end">{lo.toFixed(lo > 100 ? 0 : 1)}</text>
             <text x={left + 4} y={y0 + 11} style={{ fill: p.color, fontWeight: 600 }}>
@@ -99,9 +99,9 @@ export function SimSpark({ traj, limit = 45 }: { traj: { minute: number; tempera
   const over = vals.some((v) => v > limit);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="chart" role="img" aria-label="Simulated temperature">
-      <line x1={0} x2={W} y1={Y(limit)} y2={Y(limit)} stroke="#b42318" strokeDasharray="3 3" strokeWidth={1} />
-      <text x={4} y={Math.max(10, Y(limit) - 3)} style={{ fill: "#b42318" }}>limit 45 °C</text>
-      <path d={d} fill="none" stroke={over ? "#b42318" : "#1a7f4b"} strokeWidth={1.6} />
+      <line x1={72} x2={W} y1={Y(limit)} y2={Y(limit)} stroke="#000000" strokeDasharray="3 3" strokeWidth={1} />
+      <text x={4} y={Y(limit) + 4} style={{ fill: "#000000" }}>limit 45 °C</text>
+      <path d={d} fill="none" stroke={over ? "#d4a93a" : "#000000"} strokeWidth={over ? 2.2 : 1.6} />
     </svg>
   );
 }
@@ -113,8 +113,8 @@ export function Bars({ items }: { items: { label: string; value: number; color?:
       {items.map((i) => (
         <div key={i.label} style={{ display: "grid", gridTemplateColumns: "120px 1fr 36px", gap: 8, alignItems: "center" }}>
           <span className="note">{i.label}</span>
-          <div style={{ background: "#eef0ee", borderRadius: 4, height: 10 }}>
-            <div style={{ width: `${(i.value / max) * 100}%`, background: i.color || "#0f5e63", height: 10, borderRadius: 4 }} />
+          <div style={{ background: "#efefef", borderRadius: 4, height: 10 }}>
+            <div style={{ width: `${(i.value / max) * 100}%`, background: i.color || "#000000", height: 10, borderRadius: 4 }} />
           </div>
           <span className="mono" style={{ textAlign: "right" }}>{i.value}</span>
         </div>
