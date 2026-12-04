@@ -55,6 +55,7 @@ async function request<T>(method: string, path: string, body?: unknown, form?: F
 export const api = {
   get: <T = any>(p: string) => request<T>("GET", p),
   post: <T = any>(p: string, body: unknown = {}) => request<T>("POST", p, body),
+  patch: <T = any>(p: string, body: unknown = {}) => request<T>("PATCH", p, body),
   upload: <T = any>(p: string, form: FormData) => request<T>("POST", p, undefined, form),
   async download(p: string, filename: string) {
     const res = await fetch(`/api${p}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });

@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { api, setToken } from "../api";
 
 const ACCOUNTS = [
@@ -10,6 +10,10 @@ const ACCOUNTS = [
 ];
 
 export default function Login({ onDone }: { onDone: () => void }) {
+  const [demo, setDemo] = useState(true);
+  useEffect(() => {
+    api.get<{ env: string }>("/system").then((s) => setDemo(s.env !== "production")).catch(() => setDemo(false));
+  }, []);
   const [email, setEmail] = useState("robert@paf-cps.demo");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +40,15 @@ export default function Login({ onDone }: { onDone: () => void }) {
         <form className="stack" onSubmit={submit}>
           <label className="f">
             Email
-            <select value={email} onChange={(e) => setEmail(e.target.value)}>
-              {ACCOUNTS.map(([a, d]) => (
-                <option key={a} value={a}>{a} · {d}</option>
-              ))}
-            </select>
+            {demo ? (
+              <select value={email} onChange={(e) => setEmail(e.target.value)}>
+                {ACCOUNTS.map(([a, d]) => (
+                  <option key={a} value={a}>{a} · {d}</option>
+                ))}
+              </select>
+            ) : (
+              <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+            )}
           </label>
           <label className="f">
             Password
@@ -49,10 +57,12 @@ export default function Login({ onDone }: { onDone: () => void }) {
           {error && <div className="err">{error}</div>}
           <button className="primary" type="submit">Sign in</button>
         </form>
-        <div className="hint">
-          Demo accounts share the development password <span className="mono">paf-cps-demo</span>. Change it before the
-          demo leaves your machine.
-        </div>
+        {demo && (
+          <div className="hint">
+            Demo accounts share the development password <span className="mono">paf-cps-demo</span>. Change it before the
+            demo leaves your machine.
+          </div>
+        )}
       </div>
     </div>
   );

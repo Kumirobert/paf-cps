@@ -2,7 +2,7 @@
 # copy .env.example to .env and change every secret before sharing the demo.
 x-backend-env: &backend-env
   PAFCPS_OWNER_DSN: postgresql://postgres:${PAFCPS_DB_PASSWORD:-pafcps-dev-only}@db:5432/pafcps
-  PAFCPS_APP_DSN: postgresql://pafcps_app:pafcps_app@db:5432/pafcps
+  PAFCPS_APP_DSN: postgresql://pafcps_app:${PAFCPS_APP_DB_PASSWORD:-pafcps_app}@db:5432/pafcps
   PAFCPS_FEDERATION_TOKEN: ${PAFCPS_FEDERATION_TOKEN:-federation-dev-only}
 
 x-participant: &participant
@@ -32,6 +32,10 @@ services:
       PAFCPS_SECRET_KEY: ${PAFCPS_SECRET_KEY:-change-me-before-sharing}
       PAFCPS_ENV: ${PAFCPS_ENV:-demo}
       PAFCPS_OBJECT_STORE: /var/pafcps/objects
+      PAFCPS_APP_DB_PASSWORD: ${PAFCPS_APP_DB_PASSWORD:-}
+      PAFCPS_ADMIN_EMAIL: ${PAFCPS_ADMIN_EMAIL:-}
+      PAFCPS_ADMIN_NAME: ${PAFCPS_ADMIN_NAME:-}
+      PAFCPS_ADMIN_PASSWORD: ${PAFCPS_ADMIN_PASSWORD:-}
       # Each operator's training runs in its own participant service below.
       PAFCPS_PARTICIPANTS: >-
         Gulf Coast Storage (synthetic)=http://participant-gulf:8100;

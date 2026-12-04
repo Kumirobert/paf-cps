@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import sys
 
+from psycopg import sql as psycopg_sql
+
 from .config import settings
 from .db import app_tx, owner_tx, reset_schema
 from .federation import fingerprint, train_reference_model
@@ -65,39 +67,7 @@ def seed(with_incidents: bool = True, quiet: bool = False) -> dict:
                 tx.run("INSERT INTO operator_memberships(user_id, operator_id) VALUES (%(u)s, %(o)s)",
                        {"u": uid, "o": ids["operators"][k]})
 
-        for path in sorted(settings.rules_dir.glob("*_v*.json")):
-            spec = json.loads(path.read_text())
-            if "rules" in spec:
-                for r in spec["rules"]:
-                    eid = tx.one("""INSERT INTO safety_envelopes(asset_type, envelope_version, rule_name, rule_expression,
-                                      severity, description, engineering_basis, status)
-                                    VALUES (%(t)s, %(v)s, %(n)s, %(x)s, %(s)s, %(d)s, %(b)s, 'approved') RETURNING envelope_id""",
-                                 {"t": spec["asset_type"], "v": spec["envelope_version"], "n": r["rule_name"],
-                                  "x": r["rule_expression"], "s": r["severity"], "d": r["description"],
-                                  "b": r["engineering_basis"]})["envelope_id"]
-                    tx.run("""INSERT INTO review_decisions(entity_type, entity_id, decision, rationale, decided_by)
-                              VALUES ('safety_envelope', %(e)s, 'approve', 'Demo seed so the synthetic demo runs; requires product-owner re-approval', %(u)s)""",
-                           {"e": eid, "u": seed_user})
-                tx.audit(SEED_ACTOR, "rules.loaded", "safety_envelope_set", f"{spec['asset_type']}:{spec['envelope_version']}",
-                         {"rules": [r["rule_name"] for r in spec["rules"]], "file": path.name})
-            if "mitigations" in spec:
-                for m in spec["mitigations"]:
-                    tx.run("""INSERT INTO mitigation_catalog(asset_type, code, name, description, twin_effect)
-                              VALUES (%(t)s, %(c)s, %(n)s, %(d)s, %(e)s)""",
-                           {"t": spec["asset_type"], "c": m["code"], "n": m["name"], "d": m["description"], "e": m["twin_effect"]})
-
-        params = train_reference_model()
-        from . import benchmark, model as mdl
-        Xte, yte = benchmark.load()["test"]
-        mid = tx.one("""INSERT INTO model_registry(model_version, model_type, artifact_sha256, feature_schema_version,
-                          parameters, metrics, validation_status, is_active)
-                        VALUES ('ref-0.1', 'logistic_regression', %(h)s, %(f)s, %(p)s, %(m)s, 'APPROVED', TRUE)
-                        RETURNING model_id""",
-                     {"h": artifact_hash(params), "f": params["feature_schema_version"], "p": params,
-                      "m": {"benchmark": mdl.evaluate(params, Xte, yte)}})["model_id"]
-        tx.run("""INSERT INTO model_promotions(model_id, action, approved_by, rationale)
-                  VALUES (%(m)s, 'PROMOTE', %(u)s, 'Reference model for the synthetic demo (seed)')""", {"m": mid, "u": seed_user})
-        tx.audit(SEED_ACTOR, "model.registered", "model", mid, {"version": "ref-0.1", "training": params["training_data"]})
+        load_reference(tx, seed_user, approve_rules=True)
 
     robert = ids["users"]["robert@paf-cps.demo"]
     results = {}
@@ -119,6 +89,67 @@ def seed(with_incidents: bool = True, quiet: bool = False) -> dict:
         for email in ids["users"]:
             print("  ", email)
     return ids | {"results": results}
+
+
+def load_reference(tx, approver_id, approve_rules: bool) -> None:
+    """Rules, response catalogue and reference model. In production the rules
+    load as drafts: detection ignores them until the product owner approves each."""
+    from . import benchmark, model as mdl
+    for path in sorted(settings.rules_dir.glob("*_v*.json")):
+        spec = json.loads(path.read_text())
+        if "rules" in spec:
+            for r in spec["rules"]:
+                eid = tx.one("""INSERT INTO safety_envelopes(asset_type, envelope_version, rule_name, rule_expression,
+                                  severity, description, engineering_basis, status)
+                                VALUES (%(t)s, %(v)s, %(n)s, %(x)s, %(s)s, %(d)s, %(b)s, %(st)s) RETURNING envelope_id""",
+                             {"t": spec["asset_type"], "v": spec["envelope_version"], "n": r["rule_name"],
+                              "x": r["rule_expression"], "s": r["severity"], "d": r["description"],
+                              "b": r["engineering_basis"], "st": "approved" if approve_rules else "draft"})["envelope_id"]
+                if approve_rules:
+                    tx.run("""INSERT INTO review_decisions(entity_type, entity_id, decision, rationale, decided_by)
+                              VALUES ('safety_envelope', %(e)s, 'approve', 'Demo seed so the synthetic demo runs; requires product-owner re-approval', %(u)s)""",
+                           {"e": eid, "u": approver_id})
+            tx.audit(SEED_ACTOR, "rules.loaded", "safety_envelope_set", f"{spec['asset_type']}:{spec['envelope_version']}",
+                     {"rules": [r["rule_name"] for r in spec["rules"]], "file": path.name,
+                      "status": "approved (demo seed)" if approve_rules else "draft"})
+        if "mitigations" in spec:
+            for m in spec["mitigations"]:
+                tx.run("""INSERT INTO mitigation_catalog(asset_type, code, name, description, twin_effect)
+                          VALUES (%(t)s, %(c)s, %(n)s, %(d)s, %(e)s)""",
+                       {"t": spec["asset_type"], "c": m["code"], "n": m["name"], "d": m["description"], "e": m["twin_effect"]})
+    params = train_reference_model()
+    Xte, yte = benchmark.load()["test"]
+    mid = tx.one("""INSERT INTO model_registry(model_version, model_type, artifact_sha256, feature_schema_version,
+                      parameters, metrics, validation_status, is_active)
+                    VALUES ('ref-0.1', 'logistic_regression', %(h)s, %(f)s, %(p)s, %(m)s, 'APPROVED', TRUE)
+                    RETURNING model_id""",
+                 {"h": artifact_hash(params), "f": params["feature_schema_version"], "p": params,
+                  "m": {"benchmark": mdl.evaluate(params, Xte, yte)}})["model_id"]
+    tx.run("""INSERT INTO model_promotions(model_id, action, approved_by, rationale)
+              VALUES (%(m)s, 'PROMOTE', %(u)s, 'Reference model trained on the synthetic benchmark only')""",
+           {"m": mid, "u": approver_id})
+    tx.audit(SEED_ACTOR, "model.registered", "model", mid, {"version": "ref-0.1", "training": params["training_data"]})
+
+
+def bootstrap_production(admin_email: str, admin_name: str, admin_password: str, app_db_password: str) -> None:
+    """Empty production install: schema, reference content, one admin. No synthetic operators or data."""
+    from .security import check_password_policy
+    problem = check_password_policy(admin_password)
+    if problem:
+        raise SystemExit(f"PAFCPS_ADMIN_PASSWORD: {problem}")
+    if len(app_db_password) < 16:
+        raise SystemExit("PAFCPS_APP_DB_PASSWORD must be at least 16 characters")
+    reset_schema()
+    with owner_tx() as tx:
+        tx.run("SELECT 1")
+        with tx.conn.cursor() as cur:
+            cur.execute(psycopg_sql.SQL("ALTER ROLE pafcps_app PASSWORD {}").format(psycopg_sql.Literal(app_db_password)))
+        sys_user = tx.one("""INSERT INTO users(email, full_name, password_hash, role, is_active)
+                             VALUES ('system@paf-cps.local', 'System (not a person)', '!', 'admin', FALSE) RETURNING user_id""")["user_id"]
+        tx.one("""INSERT INTO users(email, full_name, password_hash, role) VALUES (%(e)s, %(n)s, %(p)s, 'admin')
+                  RETURNING user_id""", {"e": admin_email.lower(), "n": admin_name, "p": hash_password(admin_password)})
+        load_reference(tx, sys_user, approve_rules=False)
+        tx.audit("bootstrap", "install.production", "system", "paf-cps", {"admin": admin_email.lower()})
 
 
 if __name__ == "__main__":
