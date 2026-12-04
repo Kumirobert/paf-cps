@@ -115,7 +115,6 @@
 .lp-people { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: stretch; background: var(--black); color: var(--white); }
 .lp-photo { margin: 0; position: relative; min-height: 420px; }
 .lp-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 40%; display: block; }
-.lp-photo figcaption { position: absolute; left: 14px; bottom: 10px; font-size: 12px; color: #9a9a9a; background: rgba(0, 0, 0, 0.6); padding: 2px 8px; }
 .lp-people-text { padding: clamp(36px, 5vw, 72px) clamp(20px, 5vw, 64px); align-self: center; }
 .lp-people-text h2 { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.06; margin: 0 0 18px; max-width: 18ch; }
 .lp-people-text > p { color: var(--on-black-soft); margin: 0 0 26px; max-width: 52ch; }
@@ -213,4 +212,18 @@
   .du-tip { display: none; }
   .fed-charts { grid-template-columns: 1fr; }
   .lp-people-text dl > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* ---------- Band between the chart and the photo ---------- */
+.lp-reads { background: var(--white); color: var(--black); border-top: 4px solid var(--gold); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: start; padding: 52px clamp(20px, 5vw, 64px); }
+.lp-reads h2 { font-family: var(--display); font-weight: 600; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.12; margin: 0; max-width: 20ch; }
+.lp-reads-list { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-reads-list > div { padding: 2px 22px; border-left: 1px solid var(--rule); }
+.lp-reads-list dt { font-family: var(--display); font-weight: 600; font-size: 18px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.lp-reads-list dt::before { content: ""; width: 10px; height: 10px; background: var(--gold); flex: none; }
+.lp-reads-list dd { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
+@media (max-width: 960px) {
+  .lp-reads { grid-template-columns: 1fr; padding: 40px 20px; }
+  .lp-reads-list { grid-template-columns: 1fr; gap: 18px; }
+  .lp-reads-list > div { padding: 0 0 0 16px; }
 }

@@ -1,0 +1,16 @@
+{
+  "name": "PAF-CPS demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "PAF-CPS", "onAutoForward": "openBrowser" }
+  },
+  "postStartCommand": "docker compose up -d --build && python3 scripts/smoke_test.py",
+  "customizations": {
+    "codespaces": { "openFiles": ["TESTING.md"] }
+  }
+}

@@ -88,11 +88,28 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
       </div>
 
       <main id="main">
+        <section className="lp-reads" aria-labelledby="reads-h">
+          <h2 id="reads-h">What the battery feels and what the network sees, read together.</h2>
+          <dl className="lp-reads-list">
+            <div>
+              <dt>Physical readings</dt>
+              <dd>Temperature, power and state of charge, checked every minute against approved engineering limits.</dd>
+            </div>
+            <div>
+              <dt>Access and commands</dt>
+              <dd>Failed logins, unauthorized API calls and control commands in the window around each breach.</dd>
+            </div>
+            <div>
+              <dt>Candidate responses</dt>
+              <dd>Each option run forward in a battery model, so only the ones that stay safe reach the approver.</dd>
+            </div>
+          </dl>
+        </section>
+
         <section className="lp-people" aria-labelledby="people-h">
           <figure className="lp-photo">
             <img src={operator} srcSet={`${operatorSmall} 640w, ${operator} 1280w`} sizes="(max-width: 900px) 100vw, 50vw"
               width={1280} height={960} loading="lazy" alt="An operations engineer studies a wall of battery temperature charts in a dark control room." />
-            <figcaption>Illustrative image, generated for this prototype.</figcaption>
           </figure>
           <div className="lp-people-text">
             <h2 id="people-h">Built for the person on shift when the alarm goes off.</h2>

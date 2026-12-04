@@ -28,7 +28,7 @@ Expected in the workspace:
 createdb pafcps
 pip install -r backend/requirements.txt
 make data            # regenerates data/; `git diff data/` should show nothing
-make acceptance      # 33 tests; resets the database
+make acceptance      # 36 tests; resets the database
 make validate        # writes docs/validation/; compare with the committed report
 ```
 
