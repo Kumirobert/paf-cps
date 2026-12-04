@@ -4,6 +4,18 @@ import "@fontsource/barlow-semi-condensed/500.css";
 import "@fontsource/barlow-semi-condensed/600.css";
 import "./landing.css";
 import TrendRecorder from "./TrendRecorder";
+import ResponseChart from "./ResponseChart";
+import DetectionUnits from "./DetectionUnits";
+import FederationSlopes from "./FederationSlopes";
+import validation from "./validation_summary.json";
+import operator from "./img/operator.webp";
+import operatorSmall from "./img/operator-640.webp";
+
+const ROLES = [
+  { role: "Analyst", does: "Sees one alert that already says which limit broke, by how much, and what access activity surrounded it." },
+  { role: "Engineer", does: "Writes the safety rules the system checks against, each tied to an engineering reference." },
+  { role: "Approver", does: "Chooses a response only from the ones the battery model marked stable, and signs the record." },
+];
 
 const SEQUENCE = [
   {
@@ -76,6 +88,26 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
       </div>
 
       <main id="main">
+        <section className="lp-people" aria-labelledby="people-h">
+          <figure className="lp-photo">
+            <img src={operator} srcSet={`${operatorSmall} 640w, ${operator} 1280w`} sizes="(max-width: 900px) 100vw, 50vw"
+              width={1280} height={960} loading="lazy" alt="An operations engineer studies a wall of battery temperature charts in a dark control room." />
+            <figcaption>Illustrative image, generated for this prototype.</figcaption>
+          </figure>
+          <div className="lp-people-text">
+            <h2 id="people-h">Built for the person on shift when the alarm goes off.</h2>
+            <p>
+              A cyber-physical incident lands on several desks at once. PAF-CPS gives each person the part they need,
+              and keeps one record that all of them can trust afterwards.
+            </p>
+            <dl>
+              {ROLES.map((r) => (
+                <div key={r.role}><dt>{r.role}</dt><dd>{r.does}</dd></div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
         <section id="sequence" className="lp-sequence" aria-labelledby="seq-h">
           <h2 id="seq-h">What happened, and what PAF-CPS did</h2>
           <ol>
@@ -89,6 +121,36 @@ export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="lp-dark" aria-labelledby="resp-h">
+          <div className="lp-dark-inner">
+            <h2 id="resp-h">Every response is tested before anyone acts.</h2>
+            <p className="lp-dark-lede">
+              At 05:10 the battery model ran four candidate responses forward thirty minutes from the rack's real state.
+              Blocking the attacker alone would have let the forced charge cook the rack. Only the two stable options
+              could be offered to the approver.
+            </p>
+            <div className="lp-scroll"><ResponseChart /></div>
+            <p className="lp-note-dark">Battery model output stored with the BESS-G2 case in the demo, from synthetic data. Hover or tap the chart to read each minute.</p>
+          </div>
+        </section>
+
+        <section className="lp-results" aria-labelledby="det-h">
+          <div className="lp-results-head">
+            <h2 id="det-h">How detection scored on data it never trained on.</h2>
+            <p>{validation.events} labeled events across {validation.assets} batteries and {validation.hours} operating hours of held-out synthetic data. Each square is one event.</p>
+          </div>
+          <DetectionUnits />
+        </section>
+
+        <section className="lp-results alt" aria-labelledby="fed-h">
+          <div className="lp-results-head">
+            <h2 id="fed-h">{validation.fed.participants} operators improved one model without sharing their readings.</h2>
+            <p>One secure federated round, scored on the same held-out benchmark before and after.</p>
+          </div>
+          <FederationSlopes />
+          <p className="lp-status">Internal validation on synthetic data. Not yet independently reproduced, and it says nothing yet about real equipment.</p>
         </section>
 
         <section className="lp-bounds" aria-label="What PAF-CPS does and does not do">

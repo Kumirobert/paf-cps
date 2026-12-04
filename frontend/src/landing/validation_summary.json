@@ -1,0 +1,83 @@
+{
+ "generated_at": "2026-12-04T04:23:46.111780+00:00",
+ "hours": 216.0,
+ "assets": 3,
+ "events": 27,
+ "high": {
+  "true_positive_events": 10,
+  "missed_events": 2,
+  "false_alarms": 1,
+  "false_alarms_on_benign_events": 0,
+  "false_alarms_elsewhere": 1,
+  "precision": 0.909,
+  "recall": 0.833,
+  "f1": 0.87,
+  "false_alarms_per_operating_hour": 0.0046
+ },
+ "medium": {
+  "true_positive_events": 11,
+  "missed_events": 1,
+  "false_alarms": 7,
+  "false_alarms_on_benign_events": 6,
+  "false_alarms_elsewhere": 1,
+  "precision": 0.611,
+  "recall": 0.917,
+  "f1": 0.733,
+  "false_alarms_per_operating_hour": 0.0324
+ },
+ "by_kind": {
+  "command_abuse": {
+   "events": 3,
+   "medium": 3,
+   "high": 3
+  },
+  "cooling_failure": {
+   "events": 3,
+   "medium": 2,
+   "high": 2
+  },
+  "grid_response": {
+   "events": 3,
+   "medium": 3,
+   "high": 0
+  },
+  "maintenance": {
+   "events": 3,
+   "medium": 3,
+   "high": 0
+  },
+  "network_spike": {
+   "events": 9,
+   "medium": 0,
+   "high": 0
+  },
+  "stealth": {
+   "events": 3,
+   "medium": 3,
+   "high": 3
+  },
+  "subtle_command": {
+   "events": 3,
+   "medium": 3,
+   "high": 2
+  }
+ },
+ "fed": {
+  "participants": 3,
+  "before": {
+   "f1": 0.4912,
+   "false_positives_per_hour": 4.0009,
+   "precision": 0.3255,
+   "recall": 1.0
+  },
+  "after": {
+   "f1": 0.663,
+   "false_positives_per_hour": 1.9634,
+   "precision": 0.4958,
+   "recall": 1.0
+  },
+  "screened_quarantined": 1,
+  "secure_faulty_status": "failed",
+  "rollback": true
+ }
+}
