@@ -69,7 +69,7 @@ Stack: Python 3.12, FastAPI, PostgreSQL 16, NumPy, React + TypeScript (Vite), Do
 
 ## Acceptance tests
 
-`backend/tests/` holds 39 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data. In CI, the `compose-smoke` job builds and starts the full Docker Compose stack (database, API, three participant services) and runs `scripts/smoke_test.py`, including a secure federated round over HTTP. The `public-smoke` job starts the hosted setup (Caddy and HTTPS in front, API not published) and checks the tester and owner sign-ins.
+`backend/tests/` holds 40 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data. In CI, the `compose-smoke` job builds and starts the full Docker Compose stack (database, API, three participant services) and runs `scripts/smoke_test.py`, including a secure federated round over HTTP. The `public-smoke` job starts the hosted setup (Caddy and HTTPS in front, API not published) and checks the tester and owner sign-ins.
 
 ## Limitations (read before citing any result)
 

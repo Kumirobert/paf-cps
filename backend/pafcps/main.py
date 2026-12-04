@@ -905,6 +905,9 @@ class PasswordIn(BaseModel):
 
 @app.post("/api/me/password")
 def change_password(body: PasswordIn, user: dict = Depends(current_user)):
+    if settings.env != "production" and user["role"] != "admin" and user["email"].endswith("@paf-cps.demo"):
+        # Demo sign-ins are shared with invited testers; one person must not lock the others out.
+        raise HTTPException(403, "demo sign-ins are shared, so their password can only be changed by the project owner")
     problem = check_password_policy(body.new_password)
     if problem:
         raise HTTPException(422, problem)

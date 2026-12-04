@@ -64,7 +64,7 @@ Run these on the server:
 
 ## What a public demo does and does not protect
 
-- The sign-in page never shows a password. Testers' sign-ins can try every workflow but cannot manage accounts. Your own account has its own password.
+- The sign-in page never shows a password. Testers' sign-ins can try every workflow but cannot manage accounts or change the shared password. Your own account has its own password.
 - Five failed sign-ins within 15 minutes lock that username for 15 minutes. Because testers share the `tester` sign-in, one person mistyping can briefly lock it for the others; per-person accounts avoid that.
 - The database and the operator services are not reachable from the internet; only Caddy on ports 80 and 443 is.
 - All data is synthetic. Do not load real operator data into a public demo. Real data needs the production install described in the [administrator guide](admin-guide.md).

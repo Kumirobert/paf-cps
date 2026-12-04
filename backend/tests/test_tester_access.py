@@ -33,3 +33,11 @@ def test_owner_password_is_separate_when_set(monkeypatch):
         monkeypatch.delenv("PAFCPS_DEMO_PASSWORD")
         monkeypatch.delenv("PAFCPS_OWNER_PASSWORD")
         importlib.reload(seed_mod)
+
+
+def test_shared_demo_sign_in_cannot_change_its_password(client):
+    tok = client.post("/api/auth/login", json={"email": "tester", "password": DEMO_PASSWORD}).json()["token"]
+    r = client.post("/api/me/password", headers={"Authorization": f"Bearer {tok}"},
+                    json={"current_password": DEMO_PASSWORD, "new_password": "someone-else-locked-out"})
+    assert r.status_code == 403
+    assert client.post("/api/auth/login", json={"email": "tester", "password": DEMO_PASSWORD}).status_code == 200
