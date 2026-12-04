@@ -38,7 +38,7 @@ const SEQUENCE = [
   },
 ];
 
-export default function Landing() {
+export default function Landing({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <div className="lp">
       <div className="lp-band">
@@ -49,7 +49,7 @@ export default function Landing() {
           </svg>
           PAF-CPS
         </a>
-        <a className="lp-signin" href="#/login">Sign in</a>
+        <a className="lp-signin" href={signedIn ? "#/" : "#/login"}>{signedIn ? "Open the workspace" : "Sign in"}</a>
       </header>
 
         <section className="lp-hero">
@@ -60,7 +60,7 @@ export default function Landing() {
             people decided and did.
           </p>
           <div className="lp-actions">
-            <a className="lp-btn" href="#/login">Sign in to the workspace</a>
+            <a className="lp-btn" href={signedIn ? "#/" : "#/login"}>{signedIn ? "Open the workspace" : "Sign in to the workspace"}</a>
             <a className="lp-link" href="#sequence">Follow the incident below</a>
           </div>
         </section>
