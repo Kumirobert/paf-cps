@@ -1,0 +1,30 @@
+{
+  "asset_type": "BESS_INVERTER",
+  "note": "Candidate responses the digital twin may simulate. None is executed by PAF-CPS; an authorized operator performs any action under site procedures.",
+  "mitigations": [
+    {
+      "code": "RESTRICT_REMOTE_SESSION",
+      "name": "Restrict remote session",
+      "description": "Block the remote session and new commands. The last commanded setpoint stays in effect.",
+      "twin_effect": {"power_mode": "hold_current"}
+    },
+    {
+      "code": "REVERT_TO_SCHEDULE",
+      "name": "Revert to approved schedule",
+      "description": "Operator restores the approved EMS schedule, ramping at the ramp limit.",
+      "twin_effect": {"power_mode": "schedule", "ramp_frac_per_min": 0.5}
+    },
+    {
+      "code": "FAILOVER_LOCAL_SAFE_MODE",
+      "name": "Fail over to local safe mode",
+      "description": "Operator switches the inverter to local standby; power goes to zero within one minute.",
+      "twin_effect": {"power_mode": "zero", "ramp_frac_per_min": 1.0}
+    },
+    {
+      "code": "RAPID_DISCHARGE",
+      "name": "Rapid discharge to lower state of charge",
+      "description": "Operator discharges at 120 percent of rating to move state of charge away from the upper limit.",
+      "twin_effect": {"power_mode": "fixed", "power_frac": 1.2, "ramp_frac_per_min": 1.0}
+    }
+  ]
+}

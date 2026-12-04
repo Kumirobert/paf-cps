@@ -1,0 +1,49 @@
+{
+  "asset_type": "BESS_INVERTER",
+  "envelope_version": "1.0",
+  "note": "Demo thresholds for the synthetic BESS model. Each engineering_basis must be replaced with an OEM datasheet or site procedure reference and approved by the product owner before any non-synthetic use.",
+  "rules": [
+    {
+      "rule_name": "cell_temperature_max",
+      "rule_expression": "temperature_c <= 45",
+      "severity": "high",
+      "description": "Rack temperature stays at or below 45 C.",
+      "engineering_basis": "PLACEHOLDER: typical Li-ion operating ceiling for the synthetic model; replace with OEM datasheet limit."
+    },
+    {
+      "rule_name": "thermal_rate_of_rise",
+      "rule_expression": "d_temperature_c_per_min <= 1.5",
+      "severity": "critical",
+      "description": "Temperature rises no faster than 1.5 C per minute.",
+      "engineering_basis": "PLACEHOLDER: rate-of-rise as thermal-runaway precursor indicator; confirm against site BMS alarm settings."
+    },
+    {
+      "rule_name": "soc_operating_band",
+      "rule_expression": "state_of_charge_pct >= 5 and state_of_charge_pct <= 95",
+      "severity": "high",
+      "description": "State of charge stays inside the 5 to 95 percent operating band.",
+      "engineering_basis": "PLACEHOLDER: synthetic operating band; confirm against EMS configuration."
+    },
+    {
+      "rule_name": "power_within_rating",
+      "rule_expression": "abs(power_kw) <= rated_power_kw * 1.05",
+      "severity": "high",
+      "description": "Charge or discharge power stays within 105 percent of the inverter rating.",
+      "engineering_basis": "PLACEHOLDER: 5 percent tolerance over nameplate; confirm against inverter datasheet."
+    },
+    {
+      "rule_name": "dc_voltage_band",
+      "rule_expression": "voltage_v >= 700 and voltage_v <= 950",
+      "severity": "high",
+      "description": "DC bus voltage stays between 700 and 950 V.",
+      "engineering_basis": "PLACEHOLDER: synthetic DC window; replace with inverter DC input range."
+    },
+    {
+      "rule_name": "power_ramp_limit",
+      "rule_expression": "abs(d_power_kw_per_min) <= rated_power_kw * 0.5",
+      "severity": "medium",
+      "description": "Power changes by no more than 50 percent of rating per minute.",
+      "engineering_basis": "PLACEHOLDER: ramp limit; confirm against interconnection agreement and EMS ramp settings."
+    }
+  ]
+}

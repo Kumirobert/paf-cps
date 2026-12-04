@@ -1,0 +1,122 @@
+[
+  {
+    "key": "gulf",
+    "company_name": "Gulf Coast Storage (synthetic)",
+    "region_zone": "TX-South",
+    "compliance_tier": "NERC CIP Medium",
+    "assets": [
+      {
+        "asset_name": "BESS-G1",
+        "asset_type": "BESS_INVERTER",
+        "rated_power_kw": 2000,
+        "capacity_mwh": 8,
+        "scada_protocol": "Modbus/TCP",
+        "firmware_version": "INV-4.2.1"
+      },
+      {
+        "asset_name": "BESS-G2",
+        "asset_type": "BESS_INVERTER",
+        "rated_power_kw": 2000,
+        "capacity_mwh": 8,
+        "scada_protocol": "Modbus/TCP",
+        "firmware_version": "INV-4.2.1"
+      },
+      {
+        "asset_name": "GW-G1",
+        "asset_type": "SCADA_GATEWAY",
+        "rated_power_kw": null,
+        "capacity_mwh": null,
+        "scada_protocol": "DNP3",
+        "firmware_version": "GW-2.8.0"
+      },
+      {
+        "asset_name": "RTU-G1",
+        "asset_type": "SUBSTATION_RTU",
+        "rated_power_kw": null,
+        "capacity_mwh": null,
+        "scada_protocol": "IEC 61850",
+        "firmware_version": "RTU-7.1.3"
+      }
+    ]
+  },
+  {
+    "key": "prairie",
+    "company_name": "Prairie Grid Storage (synthetic)",
+    "region_zone": "MISO-North",
+    "compliance_tier": "NERC CIP Low",
+    "assets": [
+      {
+        "asset_name": "BESS-P1",
+        "asset_type": "BESS_INVERTER",
+        "rated_power_kw": 1500,
+        "capacity_mwh": 6,
+        "scada_protocol": "Modbus/TCP",
+        "firmware_version": "INV-4.2.1"
+      },
+      {
+        "asset_name": "BESS-P2",
+        "asset_type": "BESS_INVERTER",
+        "rated_power_kw": 1500,
+        "capacity_mwh": 6,
+        "scada_protocol": "Modbus/TCP",
+        "firmware_version": "INV-4.2.1"
+      },
+      {
+        "asset_name": "GW-P1",
+        "asset_type": "SCADA_GATEWAY",
+        "rated_power_kw": null,
+        "capacity_mwh": null,
+        "scada_protocol": "DNP3",
+        "firmware_version": "GW-2.8.0"
+      },
+      {
+        "asset_name": "RTU-P1",
+        "asset_type": "SUBSTATION_RTU",
+        "rated_power_kw": null,
+        "capacity_mwh": null,
+        "scada_protocol": "IEC 61850",
+        "firmware_version": "RTU-7.1.3"
+      }
+    ]
+  },
+  {
+    "key": "mountain",
+    "company_name": "Mountain West Storage (synthetic)",
+    "region_zone": "WECC-Mountain",
+    "compliance_tier": "NERC CIP Low",
+    "assets": [
+      {
+        "asset_name": "BESS-M1",
+        "asset_type": "BESS_INVERTER",
+        "rated_power_kw": 1000,
+        "capacity_mwh": 4,
+        "scada_protocol": "Modbus/TCP",
+        "firmware_version": "INV-4.2.1"
+      },
+      {
+        "asset_name": "BESS-M2",
+        "asset_type": "BESS_INVERTER",
+        "rated_power_kw": 1000,
+        "capacity_mwh": 4,
+        "scada_protocol": "Modbus/TCP",
+        "firmware_version": "INV-4.2.1"
+      },
+      {
+        "asset_name": "GW-M1",
+        "asset_type": "SCADA_GATEWAY",
+        "rated_power_kw": null,
+        "capacity_mwh": null,
+        "scada_protocol": "DNP3",
+        "firmware_version": "GW-2.8.0"
+      },
+      {
+        "asset_name": "RTU-M1",
+        "asset_type": "SUBSTATION_RTU",
+        "rated_power_kw": null,
+        "capacity_mwh": null,
+        "scada_protocol": "IEC 61850",
+        "firmware_version": "RTU-7.1.3"
+      }
+    ]
+  }
+]
