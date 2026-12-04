@@ -15,6 +15,7 @@ COPY backend/ backend/
 COPY rules/ rules/
 COPY datagen/ datagen/
 COPY data/ data/
+COPY docs/ docs/
 COPY --from=web /web/dist frontend/dist
 WORKDIR /app/backend
 ENV PYTHONUNBUFFERED=1
