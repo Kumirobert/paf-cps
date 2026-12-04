@@ -1,0 +1,76 @@
+# PAF-CPS
+
+Physics-Aware Federated Cyber-Physical Security Platform for energy OT/ICS environments, starting with battery energy storage systems (BESS).
+
+**Status: prototype (v0.9).** Runs on synthetic data only. Recommendation-only: PAF-CPS detects, explains, simulates candidate responses and records what people decide and do. It has no code path that sends commands to equipment.
+
+## Run it
+
+```bash
+docker compose up --build        # then open http://localhost:8000
+```
+
+Sign in as `robert@paf-cps.demo` (product owner) or another demo account listed on the sign-in page. All demo accounts use the development password `paf-cps-demo`. Change `PAFCPS_SECRET_KEY` and the database passwords before the demo leaves your machine.
+
+Without Docker, against a local PostgreSQL 16:
+
+```bash
+pip install -r backend/requirements.txt
+make demo          # regenerate data, build frontend, seed, serve on :8000
+make acceptance    # run the acceptance suite (resets the database)
+```
+
+## What the demo shows
+
+Three synthetic operators each have two BESS inverters, a SCADA gateway and a substation RTU. Every operator has four days of labeled history and one incident day:
+
+| Operator | Incident-day event | Expected result |
+| --- | --- | --- |
+| Gulf Coast Storage | Unauthorized API burst, forced 130% charge, overcharge heating | Critical cyber-physical alert, case, 2 STABLE and 2 UNSAFE options |
+| Prairie Grid Storage | Cooling failure, no cyber activity | High physical alert; the twin finds no safe cyber response |
+| Mountain West Storage | Low-volume access, 112% charge | Critical cyber-physical alert, case |
+| All three | Network spike at 12:00; sensor dropout at 15:00 | Low cyber warning; data-quality alert with detection abstained |
+
+A typical walk-through: open the Gulf case, assign it, submit for decision, approve a STABLE option as the shift supervisor, record the action site staff took, verify it against follow-up telemetry, close, export the evidence package. Then run a federated round (with and without the faulty-participant test harness), promote the candidate, and roll back.
+
+## Architecture
+
+| Module | Where | What it does |
+| --- | --- | --- |
+| M1 Registry and tenancy | `schema.sql`, `main.py` | Operators, assets, users, memberships; PostgreSQL row-level security on every tenant table |
+| M2 Ingestion | `ingest.py` | CSV/JSON import and manual entry; per-file SHA-256; sensor-range, timestamp and missing-value checks |
+| M3 Detection | `rules.py`, `features.py`, `detection.py` | Approved safety-envelope rules, cyber indicators and model score fused per reading, grouped into episodes |
+| M4 Triage and cases | `detection.py`, `cases.py` | Explanation text, rule trace, case lifecycle, tasks, notifications |
+| M5 Digital twin | `twin.py` | Simplified BESS electrical + thermal model; classifies each catalogued response STABLE, UNSAFE or INCONCLUSIVE |
+| M6 Federation | `federation.py`, `model.py` | Local training in tenant scope, update screening, clipping, FedAvg, gated promotion, rollback |
+| M7 Evidence vault | `schema.sql`, `evidence.py` | Hash-chained append-only audit trail; case packages with hashed manifests |
+| M8 Dashboards | `frontend/` | Role-based views, reports (CSV), notifications |
+
+Stack: Python 3.12, FastAPI, PostgreSQL 16, NumPy, React + TypeScript (Vite), Docker Compose.
+
+## Acceptance tests
+
+`backend/tests/test_acceptance.py` runs the eight scenarios from Appendix B of the October 2026 re-evaluation, plus tenant isolation below the API, the full case lifecycle, evidence package integrity, audit-chain tamper detection, rule-injection rejection and the recommendation-only boundary. 21 tests, about 6 seconds.
+
+## Limitations (read before citing any result)
+
+- **Synthetic data only.** The generator (`datagen/`) uses physics deliberately different from the twin, but both are simplified models. No result here says anything about field performance.
+- **Rule thresholds are placeholders.** Each rule's engineering basis must be replaced with a datasheet or site-procedure reference and approved by the product owner. The seed approves them as "demo seed (not a human approval)" so the demo runs; the Safety rules page flags each one.
+- **The twin is simplified.** Constant resistance, lumped thermal node, constant ambient, 30-minute horizon. It estimates unexplained heating from recent readings and carries it forward, but it is not validated against field data.
+- **Federation is simulated in one deployment.** Secure aggregation and differential privacy are not implemented; the coordinator sees each clipped update.
+- **The benchmark is easy.** The reference model is deliberately trained on a 25% sample so federation has something to improve; benchmark numbers compare models with each other, not with the real world.
+- **Not production-hardened.** No SSO, no rate limiting, no TLS termination, development credentials in Compose.
+
+## Repository map
+
+```
+backend/pafcps/     API and domain modules
+backend/tests/      acceptance suite
+datagen/            seeded synthetic data generator
+data/               generated data (committed for reproducibility)
+rules/              safety envelopes and response catalog (product-owner owned)
+taxonomy/           anomaly taxonomy
+governance/         model card, federation governance
+docs/requirements/  product requirements (product-owner owned)
+docs/adr/           architecture decision records
+```

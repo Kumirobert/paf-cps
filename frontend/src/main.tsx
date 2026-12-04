@@ -1,0 +1,103 @@
+import { StrictMode, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import "./styles.css";
+import { api, hasToken, setToken } from "./api";
+import { useLoad } from "./components/ui";
+import Login from "./pages/Login";
+import Overview from "./pages/Overview";
+import Alerts from "./pages/Alerts";
+import AlertDetail from "./pages/AlertDetail";
+import Cases from "./pages/Cases";
+import CaseDetail from "./pages/CaseDetail";
+import Imports from "./pages/Imports";
+import Federation from "./pages/Federation";
+import Rules from "./pages/Rules";
+import Audit from "./pages/Audit";
+
+export type Me = {
+  user_id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  permissions: string[];
+  operators: { operator_id: string; company_name: string }[];
+};
+
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash || "#/");
+  useEffect(() => {
+    const f = () => setHash(window.location.hash || "#/");
+    window.addEventListener("hashchange", f);
+    return () => window.removeEventListener("hashchange", f);
+  }, []);
+  return hash.slice(1);
+}
+
+const NAV = [
+  ["/", "Overview"],
+  ["/alerts", "Alerts"],
+  ["/cases", "Cases"],
+  ["/imports", "Data imports"],
+  ["/federation", "Federated learning"],
+  ["/rules", "Safety rules"],
+  ["/audit", "Evidence & audit"],
+];
+
+function App() {
+  const path = useHash();
+  const [authed, setAuthed] = useState(hasToken());
+  const { data: me } = useLoad<Me>(authed ? "/me" : null, [authed]);
+  const { data: notes, reload } = useLoad<any[]>(authed ? "/notifications" : null, [authed, path]);
+
+  if (!authed || path === "/login") return <Login onDone={() => { setAuthed(true); window.location.hash = "#/"; }} />;
+  if (!me) return <div className="empty">Loading…</div>;
+
+  const unread = (notes || []).filter((n) => !n.read_at).length;
+  const seg = path.split("/").filter(Boolean);
+  let page;
+  if (seg[0] === "alerts" && seg[1]) page = <AlertDetail id={seg[1]} me={me} />;
+  else if (seg[0] === "alerts") page = <Alerts />;
+  else if (seg[0] === "cases" && seg[1]) page = <CaseDetail id={seg[1]} me={me} />;
+  else if (seg[0] === "cases") page = <Cases notes={notes || []} onRead={async () => { await api.post("/notifications/read-all"); reload(); }} />;
+  else if (seg[0] === "imports") page = <Imports me={me} />;
+  else if (seg[0] === "federation") page = <Federation me={me} />;
+  else if (seg[0] === "rules") page = <Rules me={me} />;
+  else if (seg[0] === "audit") page = <Audit />;
+  else page = <Overview me={me} />;
+
+  return (
+    <div className="shell">
+      <nav className="side" aria-label="Main">
+        <div className="brand">
+          <b>PAF-CPS</b>
+          <span>Physics-aware cyber-physical security</span>
+        </div>
+        {NAV.map(([href, label]) => (
+          <a key={href} href={`#${href}`} className={(href === "/" ? path === "/" : path.startsWith(href)) ? "on" : ""}>
+            {label}
+            {href === "/cases" && unread > 0 && <span className="count">{unread}</span>}
+          </a>
+        ))}
+        <div className="foot">
+          <b>{me.full_name}</b>
+          {me.role} · {me.operators.length} operator{me.operators.length === 1 ? "" : "s"}
+          <div style={{ marginTop: 8 }}>
+            <a href="#/login" onClick={() => { setToken(null); setAuthed(false); }} style={{ padding: 0 }}>Sign out</a>
+          </div>
+        </div>
+      </nav>
+      <main className="main">
+        <div className="banner">
+          Prototype on synthetic data. Recommendation-only: PAF-CPS records decisions and actions taken by people; it sends no commands to equipment.
+        </div>
+        {page}
+      </main>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
