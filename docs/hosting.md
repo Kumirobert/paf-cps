@@ -68,3 +68,16 @@ Run these on the server:
 - Five failed sign-ins within 15 minutes lock that username for 15 minutes. Because testers share the `tester` sign-in, one person mistyping can briefly lock it for the others; per-person accounts avoid that.
 - The database and the operator services are not reachable from the internet; only Caddy on ports 80 and 443 is.
 - All data is synthetic. Do not load real operator data into a public demo. Real data needs the production install described in the [administrator guide](admin-guide.md).
+
+## Optional: the website on Netlify
+
+Netlify can serve the website (home page and app screens) from its global network, with the server above still running the API, database and operator services. Netlify forwards every sign-in and data request to the server, so testers only ever see the Netlify address.
+
+1. Set up the server first (sections 1 to 3) and note its address, for example `https://203-0-113-7.sslip.io`.
+2. In Netlify: **Add new project → Import an existing project → GitHub**, and choose `Kumirobert/paf-cps`. Netlify reads `netlify.toml`, so leave the build settings as they are.
+3. Before the first deploy, or afterwards under **Project configuration → Environment variables**, add `PAFCPS_API_URL` with the server's address (starting with `https://`, no slash at the end). Then deploy, or redeploy if you added it afterwards.
+4. Open the Netlify address, sign in as `tester`, and check that the Overview loads.
+
+Testers then get the Netlify address instead of the server's. The server's own address keeps working too.
+
+Without `PAFCPS_API_URL`, the Netlify site shows only the home page; signing in fails because there is no server to reach.

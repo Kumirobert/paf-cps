@@ -1,0 +1,18 @@
+# Netlify hosts the website (home page and app screens). The API, database and operator
+# services run elsewhere; Netlify forwards every /api request to PAFCPS_API_URL.
+# Set PAFCPS_API_URL in Netlify: Site configuration > Environment variables,
+# e.g. https://203-0-113-7.sslip.io  (no trailing slash). See docs/hosting.md.
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build && node scripts/netlify-redirects.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
