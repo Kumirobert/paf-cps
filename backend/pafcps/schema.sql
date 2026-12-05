@@ -409,6 +409,9 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------- row-level security
+-- The API connects as pafcps_app, which never owns a table, so ENABLE subjects it to every policy.
+-- The owner role (schema setup, seeding, sign-in, federation coordinator) keeps full access; it is
+-- not FORCEd, so this also works on managed PostgreSQL where the owner is not a superuser.
 DO $$
 DECLARE t TEXT;
 BEGIN
@@ -417,24 +420,20 @@ BEGIN
       'verification_checks','evidence_packages']
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_scope ON %I USING (operator_id = ANY(app_scope())) WITH CHECK (operator_id = ANY(app_scope()))', t);
   END LOOP;
 END $$;
 
 ALTER TABLE operators ENABLE ROW LEVEL SECURITY;
-ALTER TABLE operators FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_scope ON operators USING (operator_id = ANY(app_scope()));
 
 -- Global decisions (rules, models) have operator_id NULL and are visible to all.
 ALTER TABLE review_decisions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE review_decisions FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_scope ON review_decisions
   USING (operator_id IS NULL OR operator_id = ANY(app_scope()))
   WITH CHECK (operator_id IS NULL OR operator_id = ANY(app_scope()));
 
 ALTER TABLE evidence_audit_trail ENABLE ROW LEVEL SECURITY;
-ALTER TABLE evidence_audit_trail FORCE ROW LEVEL SECURITY;
 CREATE POLICY read_scope ON evidence_audit_trail FOR SELECT
   USING (operator_id IS NULL OR operator_id = ANY(app_scope()));
 CREATE POLICY insert_scope ON evidence_audit_trail FOR INSERT

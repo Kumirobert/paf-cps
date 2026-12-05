@@ -3,14 +3,26 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import quote, urlsplit, urlunsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _derive_app_dsn(owner_dsn: str) -> str:
+    """Same server and database as the owner connection, but as the restricted pafcps_app role."""
+    parts = urlsplit(owner_dsn)
+    password = quote(os.getenv("PAFCPS_APP_DB_PASSWORD") or "pafcps_app", safe="")
+    host = parts.netloc.rsplit("@", 1)[-1]
+    return urlunsplit((parts.scheme, f"pafcps_app:{password}@{host}", parts.path, parts.query, parts.fragment))
+
+
+_OWNER_DSN = os.getenv("PAFCPS_OWNER_DSN", "postgresql://postgres@localhost:5432/pafcps")
+
+
 @dataclass(frozen=True)
 class Settings:
-    owner_dsn: str = os.getenv("PAFCPS_OWNER_DSN", "postgresql://postgres@localhost:5432/pafcps")
-    app_dsn: str = os.getenv("PAFCPS_APP_DSN", "postgresql://pafcps_app:pafcps_app@localhost:5432/pafcps")
+    owner_dsn: str = _OWNER_DSN
+    app_dsn: str = os.getenv("PAFCPS_APP_DSN") or _derive_app_dsn(_OWNER_DSN)
     env: str = os.getenv("PAFCPS_ENV", "demo")            # demo | production
     secret_key: str = os.getenv("PAFCPS_SECRET_KEY", "dev-only-change-me")
     token_ttl_s: int = int(os.getenv("PAFCPS_TOKEN_TTL_S", "43200"))

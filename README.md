@@ -29,7 +29,7 @@ python3 scripts/smoke_test.py    # 11 end-to-end checks against the running copy
 
 On your own machine, sign in with username `robert` (product owner) or `tester` (invited tester). Until you set your own passwords in `.env` (`PAFCPS_OWNER_PASSWORD`, `PAFCPS_DEMO_PASSWORD`), every demo account uses the local development password `paf-cps-demo`. The sign-in page never shows a password.
 
-**To put it online for testers,** follow [docs/hosting.md](docs/hosting.md): one small server, one install command, HTTPS included.
+**To put it online for testers,** follow [docs/hosting.md](docs/hosting.md): free on Render for a testing round (`render.yaml`), or one small server with a one-command install.
 
 Without Docker, against a local PostgreSQL 16:
 

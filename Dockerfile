@@ -20,4 +20,4 @@ COPY --from=web /web/dist frontend/dist
 WORKDIR /app/backend
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
-CMD ["sh", "-c", "python -m pafcps.bootstrap && uvicorn pafcps.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "python -m pafcps.bootstrap && uvicorn pafcps.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

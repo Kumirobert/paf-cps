@@ -15,6 +15,7 @@ import os
 import json
 import sys
 
+import psycopg
 from psycopg import sql as psycopg_sql
 
 from .config import settings
@@ -34,6 +35,10 @@ SEED_ACTOR = "demo-seed (not a human approval)"
 
 def seed(with_incidents: bool = True, quiet: bool = False) -> dict:
     reset_schema()
+    app_pw = os.getenv("PAFCPS_APP_DB_PASSWORD")
+    if app_pw:
+        with psycopg.connect(settings.owner_dsn, autocommit=True) as conn:
+            conn.execute(psycopg_sql.SQL("ALTER ROLE pafcps_app PASSWORD {}").format(psycopg_sql.Literal(app_pw)))
     registry = json.loads((settings.data_dir / "operators.json").read_text())
     ids: dict = {"operators": {}, "users": {}}
     with owner_tx() as tx:

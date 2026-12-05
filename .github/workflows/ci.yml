@@ -64,3 +64,25 @@ jobs:
         run: $COMPOSE ps && $COMPOSE logs --tail 200
       - if: always()
         run: $COMPOSE down -v
+  managed-postgres:
+    # As on Render and other managed databases: the owner role is not a superuser.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_PASSWORD: ci-superuser}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    env:
+      PGPASSWORD: ci-superuser
+      PAFCPS_OWNER_DSN: postgresql://managed_owner:managed-owner-pw@localhost:5432/pafcps
+      PAFCPS_APP_DB_PASSWORD: "Gen+/=Value9x"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r backend/requirements.txt
+      - run: |
+          psql -h localhost -U postgres -c "CREATE ROLE managed_owner LOGIN PASSWORD 'managed-owner-pw' CREATEDB CREATEROLE NOSUPERUSER NOBYPASSRLS"
+          psql -h localhost -U postgres -c "CREATE DATABASE pafcps OWNER managed_owner"
+      - run: cd backend && python -m pytest -q
