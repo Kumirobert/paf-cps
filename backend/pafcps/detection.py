@@ -236,7 +236,7 @@ def notify_operator(tx: Tx, operator_id, kind: str, message: str, entity_type: s
     tx.run("""INSERT INTO notifications(user_id, operator_id, kind, message, entity_type, entity_id)
               SELECT m.user_id, %(op)s, %(k)s, %(msg)s, %(et)s, %(eid)s FROM operator_memberships m
               JOIN users u ON u.user_id = m.user_id
-              WHERE m.operator_id = %(op)s AND u.is_active AND u.role IN ('admin','analyst','approver','engineer')""",
+              WHERE m.operator_id = %(op)s AND u.is_active AND u.role IN ('admin','analyst','approver','engineer','tester')""",
            {"op": operator_id, "k": kind, "msg": message, "et": entity_type, "eid": entity_id})
 
 

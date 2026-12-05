@@ -1,0 +1,38 @@
+# Render Blueprint: a free test deployment of PAF-CPS (web service + PostgreSQL).
+# In Render: New > Blueprint > choose this repository. Render asks for the two passwords below.
+# Free plan limits: the service sleeps after 15 minutes idle (first visit after that takes about a minute),
+# and the free database expires after 30 days. See docs/hosting.md.
+databases:
+  - name: pafcps-db
+    plan: free
+    region: ohio
+    databaseName: pafcps
+    user: pafcps_owner
+
+services:
+  - type: web
+    name: pafcps
+    runtime: docker
+    plan: free
+    region: ohio
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/system
+    envVars:
+      - key: PAFCPS_ENV
+        value: demo
+      - key: PAFCPS_OWNER_DSN
+        fromDatabase:
+          name: pafcps-db
+          property: connectionString
+      # Password for the restricted role the API uses; generated, never shown to anyone.
+      - key: PAFCPS_APP_DB_PASSWORD
+        generateValue: true
+      - key: PAFCPS_SECRET_KEY
+        generateValue: true
+      - key: PAFCPS_FEDERATION_TOKEN
+        generateValue: true
+      # Asked for when you create the Blueprint:
+      - key: PAFCPS_DEMO_PASSWORD   # the password you give testers (username: tester)
+        sync: false
+      - key: PAFCPS_OWNER_PASSWORD  # your own password (username: robert)
+        sync: false

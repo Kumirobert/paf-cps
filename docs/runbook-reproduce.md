@@ -9,7 +9,7 @@ git clone https://github.com/Kumirobert/paf-cps && cd paf-cps
 docker compose up --build
 ```
 
-Open http://localhost:8000. Expected: the landing page with the Gulf Coast incident chart. Sign in as `robert@paf-cps.demo`, password `paf-cps-demo`.
+Open http://localhost:8000. Expected: the landing page with the Gulf Coast incident chart. Sign in with username `robert`, password `paf-cps-demo` (the local default when `.env` sets no passwords).
 
 Expected in the workspace:
 
@@ -28,7 +28,7 @@ Expected in the workspace:
 createdb pafcps
 pip install -r backend/requirements.txt
 make data            # regenerates data/; `git diff data/` should show nothing
-make acceptance      # 36 tests; resets the database
+make acceptance      # 40 tests; resets the database
 make validate        # writes docs/validation/; compare with the committed report
 ```
 

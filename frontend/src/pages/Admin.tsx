@@ -3,7 +3,7 @@ import type { Me } from "../main";
 import { api, fmtTime } from "../api";
 import { Head, Loading, Tag, useAction, useLoad } from "../components/ui";
 
-const ROLES = ["analyst", "engineer", "approver", "admin"];
+const ROLES = ["analyst", "engineer", "approver", "tester", "admin"];
 
 export default function Admin({ me }: { me: Me }) {
   const users = useLoad<any[]>("/users");

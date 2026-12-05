@@ -1,0 +1,24 @@
+# Add this file when PAF-CPS runs on a server other people reach:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.public.yml up -d --build
+# Caddy takes ports 80 and 443 and gets an HTTPS certificate for PAFCPS_DOMAIN.
+# The API is no longer published on port 8000; only Caddy reaches it.
+services:
+  api:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      api: {condition: service_healthy}
+    environment:
+      PAFCPS_DOMAIN: ${PAFCPS_DOMAIN:?set PAFCPS_DOMAIN in .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

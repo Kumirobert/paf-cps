@@ -93,6 +93,11 @@ LOCKOUT_MINUTES = 15
 def login(body: Login):
     email = body.email.strip().lower()
     with owner_tx() as tx:
+        if "@" not in email:
+            # A username is the part of the email before the @, when exactly one account matches.
+            matches = tx.all("SELECT email FROM users WHERE split_part(email, '@', 1) = %(u)s", {"u": email})
+            if len(matches) == 1:
+                email = matches[0]["email"]
         recent = tx.val("""SELECT count(*) FROM security_events WHERE event_type = 'login_failed'
                            AND detail->>'email' = %(e)s AND created_at > now() - make_interval(mins => %(m)s)""",
                         {"e": email, "m": LOCKOUT_MINUTES})
@@ -109,7 +114,7 @@ def login(body: Login):
     if locked:
         raise HTTPException(429, f"too many failed sign-ins; try again in {LOCKOUT_MINUTES} minutes")
     if not ok:
-        raise HTTPException(401, "invalid email or password")
+        raise HTTPException(401, "invalid username or password")
     return {"token": issue_token(str(u["user_id"]))}
 
 
@@ -836,13 +841,13 @@ def users(user: dict = Depends(current_user)):
 class UserIn(BaseModel):
     email: str = Field(min_length=5, max_length=255)
     full_name: str = Field(min_length=2, max_length=150)
-    role: Literal["admin", "analyst", "engineer", "approver"]
+    role: Literal["admin", "analyst", "engineer", "approver", "tester"]
     operator_ids: list[UUID] = []
     temporary_password: str
 
 
 class UserPatch(BaseModel):
-    role: Literal["admin", "analyst", "engineer", "approver"] | None = None
+    role: Literal["admin", "analyst", "engineer", "approver", "tester"] | None = None
     is_active: bool | None = None
     operator_ids: list[UUID] | None = None
 
@@ -900,6 +905,9 @@ class PasswordIn(BaseModel):
 
 @app.post("/api/me/password")
 def change_password(body: PasswordIn, user: dict = Depends(current_user)):
+    if settings.env != "production" and user["role"] != "admin" and user["email"].endswith("@paf-cps.demo"):
+        # Demo sign-ins are shared with invited testers; one person must not lock the others out.
+        raise HTTPException(403, "demo sign-ins are shared, so their password can only be changed by the project owner")
     problem = check_password_policy(body.new_password)
     if problem:
         raise HTTPException(422, problem)

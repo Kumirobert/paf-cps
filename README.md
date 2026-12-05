@@ -8,6 +8,7 @@ Physics-Aware Federated Cyber-Physical Security Platform for energy OT/ICS envir
 | --- | --- |
 | [User guide](docs/user-guide.md) | Analysts, engineers, approvers |
 | [Administrator guide](docs/admin-guide.md) | Installing demo or production, participants, backups |
+| [Hosting a public demo](docs/hosting.md) | Putting it online for invited testers |
 | [Reproduction runbook](docs/runbook-reproduce.md) | Independent reviewers |
 | [Validation report](docs/validation/validation-report.md) | Measured results and limits |
 | [Threat model](docs/threat-model.md) | Security reviewers |
@@ -26,7 +27,9 @@ docker compose up --build        # then open http://localhost:8000
 python3 scripts/smoke_test.py    # 11 end-to-end checks against the running copy
 ```
 
-Sign in as `robert@paf-cps.demo` (product owner) or another demo account listed on the sign-in page. All demo accounts use the development password `paf-cps-demo`. Change `PAFCPS_SECRET_KEY` and the database passwords before the demo leaves your machine.
+On your own machine, sign in with username `robert` (product owner) or `tester` (invited tester). Until you set your own passwords in `.env` (`PAFCPS_OWNER_PASSWORD`, `PAFCPS_DEMO_PASSWORD`), every demo account uses the local development password `paf-cps-demo`. The sign-in page never shows a password.
+
+**To put it online for testers,** follow [docs/hosting.md](docs/hosting.md): free on Render for a testing round (`render.yaml`), or one small server with a one-command install.
 
 Without Docker, against a local PostgreSQL 16:
 
@@ -66,7 +69,7 @@ Stack: Python 3.12, FastAPI, PostgreSQL 16, NumPy, React + TypeScript (Vite), Do
 
 ## Acceptance tests
 
-`backend/tests/` holds 36 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data. In CI, the `compose-smoke` job builds and starts the full Docker Compose stack (database, API, three participant services) and runs `scripts/smoke_test.py`, including a secure federated round over HTTP.
+`backend/tests/` holds 40 tests: the eight scenarios from Appendix B of the October 2026 re-evaluation, tenant isolation below the API, the full case lifecycle, evidence integrity, audit-chain tamper detection, rule-injection rejection, the recommendation-only boundary, secure aggregation, participant services over HTTP, account administration, lockout, and the production install. `make validate` adds the section 15 metrics on held-out data. In CI, the `compose-smoke` job builds and starts the full Docker Compose stack (database, API, three participant services) and runs `scripts/smoke_test.py`, including a secure federated round over HTTP. The `public-smoke` job starts the hosted setup (Caddy and HTTPS in front, API not published) and checks the tester and owner sign-ins.
 
 ## Limitations (read before citing any result)
 
