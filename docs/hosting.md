@@ -31,8 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/Kumirobert/paf-cps/main/deploy/inst
 It asks three questions:
 
 1. **Web address:** press Enter for the sslip.io address, or type your own domain.
-2. **Testers' password:** the password you will give testers (12+ characters). Every demo account except yours uses it.
-3. **Your password:** a different password for your own administrator account, `robert`.
+2. **Testers' password:** the password you will give testers (6+ characters). Every demo account except yours uses it.
+3. **Your password:** a different password for your own administrator account, `robert` (6+ characters; 12+ is safer, since this account can manage everything).
 
 It then installs Docker, generates the internal secrets, opens the firewall for SSH and the web, builds, and starts everything. At the end it prints the address.
 

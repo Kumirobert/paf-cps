@@ -25,15 +25,19 @@ if [ ! -f .env ]; then
   read -r -p "Web address for the demo [$DEFAULT_DOMAIN]: " DOMAIN </dev/tty
   DOMAIN=${DOMAIN:-$DEFAULT_DOMAIN}
   while true; do
-    read -r -s -p "Password to give testers (12+ characters): " PW </dev/tty; echo
-    [ ${#PW} -ge 12 ] && break
+    read -r -s -p "Password to give testers (6+ characters): " PW </dev/tty; echo
+    [ ${#PW} -ge 6 ] && break
     echo "Too short, try again."
   done
   while true; do
     read -r -s -p "Password for your own administrator account, robert (different from the testers'): " OPW </dev/tty; echo
-    [ ${#OPW} -ge 12 ] && [ "$OPW" != "$PW" ] && break
-    echo "Use 12+ characters, different from the testers' password."
+    [ ${#OPW} -ge 6 ] && [ "$OPW" != "$PW" ] && break
+    echo "Use 6+ characters, different from the testers' password."
   done
+  if [ ${#OPW} -lt 12 ]; then
+    echo "Note: a short administrator password is easier to guess. Sign-in locks for 15 minutes after 5 wrong tries,"
+    echo "      and you can change it later in /opt/paf-cps/.env (see docs/hosting.md)."
+  fi
   rnd() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
   cat > .env <<ENV
 PAFCPS_ENV=demo
